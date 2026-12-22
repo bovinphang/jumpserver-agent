@@ -1,0 +1,3 @@
+include README.zh-CN.md SECURITY.md config.example.json CHANGELOG.md CHANGELOG.zh-CN.md
+include skills/jumpserver-agent/SKILL.md
+recursive-include tests *.py

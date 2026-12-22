@@ -1,0 +1,27 @@
+# Changelog
+
+[简体中文](CHANGELOG.zh-CN.md)
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-22
+
+First public release.
+
+### Added
+
+- Register JumpServer machines on a Windows host and operate them through the CLI `jsa`, the [Skill](skills/jumpserver-agent/SKILL.md), or the MCP stdio server `jsa-mcp`.
+- Authenticate with `ssh_key`, `route`, or `token`. Passwords are stored in Windows Credential Manager; SSH keys are signed through Windows ssh-agent. MFA and credential updates use local dialogs.
+- Enforce per-machine access with `readonly`, `confirm` (default), or `full`. Built-in queries are `hostname` and `disk_usage`. Other commands, scripts, and `--sudo` follow the selected policy.
+- Connect to multiple machines concurrently and reuse a session by `task_id`. Commands run sequentially per task and machine in a fresh Bash process.
+- Record request identifiers so repeated submissions can be inspected with `status`. Results of `outcome_unknown` must be verified remotely before any retry.
+- Verify the remote IP and optional Linux user before running work. Trust the JumpServer gateway through a known_hosts file.
+
+### Security
+
+- Keep inventory, credentials, and trusted host records in a private local directory. Do not write passwords into inventory JSON.
+- Treat a task ID as a work-state separator, not an access-control boundary. Open the CLI and MCP only to trusted local agents under the same Windows user.
+- Do not blindly retry after a disconnect, timeout, or `outcome_unknown` result.

@@ -1,62 +1,31 @@
-# JumpServer Agent
+# JumpServer Agent CLI
 
-[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+[简体中文与安装步骤](README.zh-CN.md) · [Security](SECURITY.md) · [Release rehearsal](docs/release.md)
 
-An AI agent-friendly SSH client for JumpServer with CLI and MCP support, public key authentication, concurrent multi-host connections, session reuse, and granular access control.
+An independent community CLI for authorized Linux assets behind JumpServer. The Go version is a local **1.0.0-beta.1** candidate. No public release has been made. The Python command and configuration formats are not supported.
 
-Run on Windows and connect to authorized Linux hosts through JumpServer. The client expects a direct route into a shell. Interactive asset menus are unsupported. This is an independent community project.
+## Quick start
 
-## Install
+Choose the Windows, Linux or macOS archive for amd64 or arm64. Verify its checksum against a trusted manifest, extract it and add its directory to PATH. Run `.\jsa.exe version` on Windows or `./jsa version` on Unix from the extracted directory. No Go or Python runtime is required.
 
-Use Python 3.10+ with Tk, Windows OpenSSH, and the 64-bit .NET Framework 4.x C# compiler for local authentication dialogs. The remote shell needs Bash, base64, hostname -I and id.
+For an offline candidate set, point `JSA_RELEASE_DIR` to the absolute directory containing all six archives and checksums.txt. Run `pwsh -File scripts/install.ps1 -Version 1.0.0-beta.1` or `sh scripts/install.sh 1.0.0-beta.1` from this checkout. With Node 20+, the same directory can back `npm install -g ./dist/jumpserver-agent-1.0.0-beta.1.tgz`.
 
-From the repository root in PowerShell, install the CLI and optional MCP server. For CLI only, install `.` instead of `.[mcp]`.
+Obtain verified OpenSSH host keys from your administrator. Supply a known_hosts file during setup. Load your SSH key into the local ssh-agent if using public key authentication. The wizard accepts manual registration, a restricted SSH command, version 1 YAML or authorized asset discovery over HTTPS.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[mcp]"
-.\.venv\Scripts\Activate.ps1
-jsa --help
+```sh
+jsa init
+jsa doctor
+jsa assets list
+jsa inspect disk production-01
+jsa inspect all production-01 --service nginx.service --json
 ```
 
-## Connect to your first host
+Replace the example ID with a listed asset. API users can run `jsa auth login` and `jsa assets sync`. For exit code 7 keep the task ID, complete the local prompt or run `jsa auth verify TASK_ID` in a trusted terminal, then check `jsa tasks status TASK_ID`. Never resubmit an operation with an unknown outcome.
 
-1. Obtain a verified gateway host key from your administrator. Supply the absolute path to your known_hosts file during registration. Use `[gateway.example.org]:2222` for a nonstandard port.
-2. Run `jsa add demo-a`. Enter the gateway address and port, expected target IP and Linux username, and choose an authentication mode. Start with `readonly`. See the [example inventory](config.example.json) for field names.
-3. For `ssh_key`, register the public key in JumpServer, load its encrypted private key into Windows ssh-agent, then provide the public .pub path and full routing username. For `route`, provide the routing username and enter your login password in the local dialog. For `token`, use the temporary connection username and password. Complete any MFA prompt locally.
+New assets are read-only. Only change privileges in a trusted terminal. Agents running under your OS account share that account’s capabilities. Do not put secrets into commands or scripts. The gateway must support SSH exec with a fixed IP and Linux account. Interactive menus are unsupported.
 
-```powershell
-jsa list
-$session = jsa connect demo-a | ConvertFrom-Json
-if (-not $session.connected) { throw "Check registration and gateway trust" }
-$task = $session.task_id
-try {
-    jsa exec demo-a --query hostname --task $task
-    jsa exec demo-a --query disk_usage --task $task
-} finally {
-    jsa disconnect demo-a --task $task
-}
-```
+## Agent setup
 
-Use `jsa edit demo-a` to change settings. Each task and machine pair has a separate connection. Commands within a pair run sequentially in fresh Bash processes. Different machines can run concurrently. The background service starts on demand. Set `JSA_SESSION_IDLE` and `JSA_SERVICE_IDLE` before startup to change idle limits in seconds (600 and 60 by default).
+Run `jsa skills install --client codex` and `jsa mcp install --client codex` to preview changes. Repeat with `--apply` after checking the paths. Other adapters are claude, cursor and openclaw. For manual MCP setup use `jsa mcp serve` over stdio. Do not load the legacy Python skill.
 
-## Agent integration
-
-Use the [Skill](skills/jumpserver-agent/SKILL.md) with `jsa` on PATH, or configure an MCP stdio client to run the absolute path to `.venv\Scripts\jsa-mcp.exe` with no arguments. Tools include `list_machines`, `connect`, `execute`, `status` and `disconnect`. Pass one of query, command or script to execute. Reuse task_id across CLI and MCP under the same Windows user and configuration directory.
-
-Check status, exit_code and truncated. If the outcome is unknown, verify the remote state before considering a retry. Use `jsa status demo-a --task $task --request $requestId` to inspect the completion record.
-
-## Development
-
-The Python package and C# dialog source live in `src/jumpserver_agent/`. From the repository root, activate your virtual environment and install in editable mode so the CLI and background processes use the working tree.
-
-```powershell
-python -m pip install -e ".[mcp]" ruff mypy
-python -X utf8 -m unittest discover -s tests -v
-python -m compileall -q src/jumpserver_agent
-ruff check src tests
-mypy --ignore-missing-imports src/jumpserver_agent
-python -m pip wheel --no-deps . -w dist
-```
-
-The Windows integration tests use a temporary synthetic credential and do not connect to remote machines.
+Build with `go build ./cmd/jsa`. Run `go vet ./...` and `go test ./...`. See the [validation notes](docs/validation/jumpserver-v3.md) before deploying against a real instance.

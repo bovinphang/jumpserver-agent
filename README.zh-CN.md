@@ -1,67 +1,67 @@
-# JumpServer Agent
+# JumpServer Agent CLI
 
-[English](README.md) · [更新日志](CHANGELOG.zh-CN.md) · [安全说明](SECURITY.md) · [MIT](LICENSE)
+[English](README.md) · [安全说明](SECURITY.md) · [安装和发布](docs/release.md)
 
-在 Windows 本机手动登记 JumpServer 机器，供可信的 AI Agent 通过 CLI、Skill 或 MCP stdio 调用。支持 SSH 公钥、路由账号密码和临时 Token，登录后需直接进入目标 Linux。需要人工选资产的菜单不在支持范围。
+`jsa` 是面向用户和可信 AI Agent 的独立社区工具。通过 JumpServer 连接获授权的 Linux 主机，默认只允许预设巡检。Go 版处于 **1.0.0-beta.1 本地候选阶段**，还没有公开发布。不要从 npm 下载名称相同但来源未核实的包。
 
 ## 安装
 
-需要 Python 3.10+（含 tkinter）、系统 OpenSSH 客户端和 .NET Framework 4.x 的 64 位 C# 编译器。目标机需要 POSIX 登录 shell、Bash、hostname -I、id、base64。开发环境在项目目录运行以下 PowerShell 命令。
+在 Windows、macOS 或 Linux 选择匹配 CPU 的归档。Intel 和 AMD 64 位使用 amd64，Apple Silicon 和其他 ARM64 设备使用 arm64。核对可信的 `checksums.txt` 后解压到用户目录，把程序目录加入 PATH。Windows 可在解压目录直接运行 `.\jsa.exe version`，其他系统使用 `./jsa version`。无需 Python 或 Go。
+
+拿到整套本地候选文件时，也可以用以下方式安装。脚本默认安装到当前用户目录，路径有空格时保留引号。请用可信来源的脚本和候选文件。
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[mcp]"
-.\.venv\Scripts\Activate.ps1
-jsa --help
+$env:JSA_RELEASE_DIR = (Resolve-Path .\dist).Path
+pwsh -File .\scripts\install.ps1 -Version 1.0.0-beta.1
 ```
 
-只用 CLI 可将安装目标换成点号。安装后可用 `jsa` 或 `python -m jumpserver_agent.cli` 调用。更新版本前先结束任务并等待旧服务退出。
-
-## 首次登记
-
-使用 SSH 公钥时，先由本人将公钥登记到 JumpServer 的「登录 SSH 公钥」，再用 Windows ssh-agent 加载对应加密私钥。使用 `ssh-add -T "$HOME\.ssh\jumpserver_agent.pub"` 核对代理是否能签名。私钥和解锁口令只留在本机。
-
-建议另建别名，例如 `jsa add demo-key`。选择 `ssh_key`，用户名填写页面第二条命令中最后一个 @ 之前的完整路由用户名（用户#资产账号#资产 UUID），输入对应 .pub 文件路径，默认 ~/.ssh/jumpserver_agent.pub。此模式不保存密码，不自动回退 Token。网关如要求 MFA，在本机弹窗输入。用 `jsa exec demo-key --query hostname` 验证，后续沿用返回的 task_id，断开后新建连接可能需要再次验证。
-
-1. 向运维取得已验证的堡垒机公钥记录，非标准端口使用 [主机]:端口 格式。放在用户目录下的 .jumpserver-agent/known_hosts 或在登记时提供绝对路径。密钥变更先通过可信渠道核验，不自动信任扫描结果。
-2. 运行 `jsa add demo-a`。主机和端口填 JumpServer 网关，目标 IP 填资产实际 IP，建议填写预期 Linux 用户名。验证会使用 hostname -I 和 id。目标不匹配不会执行任务。
-3. route 填写 JumpServer 提供的完整路由用户名，token 填临时用户名。不要粘贴整条 SSH 命令。密码在本机弹窗输入，OTP 仅传给 OpenSSH。认证失败可在弹窗更新凭据，过期 Token 同时更新用户名。手动轮换使用 `jsa edit demo-a`，需要重录密码。
-4. 再次 add 其他别名。配置位于 `%USERPROFILE%\.jumpserver-agent\inventory.json`，可通过 JSA_HOME 指定私有目录。参见 [虚构示例](config.example.json)。相对 known_hosts 路径从配置目录解析。勿复制其他机器的 id、credential_version 或向 JSON 写入密码。修改网关、账号或认证方式务必使用 edit 重新绑定凭据。
-
-## 调用
-
-```powershell
-jsa list
-$task = (jsa connect demo-a | ConvertFrom-Json).task_id
-if (-not $task) { throw '未取得任务标识' }
-jsa exec demo-a --query hostname --task $task
-jsa exec demo-b --query disk_usage --task $task
-jsa status demo-a --task $task
-jsa disconnect demo-a --task $task
-jsa disconnect demo-b --task $task
+```sh
+export JSA_RELEASE_DIR="$PWD/dist"
+sh scripts/install.sh 1.0.0-beta.1
 ```
 
-也可直接 `jsa exec demo-a "hostname" --task $task` 或 `jsa exec demo-a --script .\check.sh --task $task`。脚本按 UTF-8 读取。--sudo 使用 sudo -n，不代输提权密码。固定查询仅有 hostname 和 disk_usage（df -h）。readonly 只允许固定查询，默认 confirm 对原始命令、脚本和提权逐条弹窗，full 在已授权范围内免额外确认。生产变更先备份、预览并准备回退。不要在命令或输出中传递秘密。
+已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/jumpserver-agent-1.0.0-beta.1.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
 
-首次请求返回 task_id，同一任务用同一标识。不同任务或机器独立连接，同一任务同机串行。每条命令在独立 Bash 中执行，不依赖上次 cd 或 export。环境变量 JSA_SESSION_IDLE 和 JSA_SERVICE_IDLE 分别指定连接和服务空闲秒数，默认 600 和 60，服务启动时读取。命名管道与凭据按 Windows 用户隔离，同一用户下的 Agent 必须可信。任务 ID 不能作为安全边界。
+## 第一次连接
 
-检查 JSON 的 status、exit_code、truncated。completed 仍需检查远程退出码。CLI 结果未知返回 124，其他本地失败返回 125。执行等待预算 --timeout 默认为 300 秒，含排队与认证，范围 1 至 86400。请求 JSON 上限 256 KiB，远程输出截取前 8 MiB。断线或超时后禁止盲目重试。使用 `jsa status demo-a --task $task --request 请求ID` 查询 request_state。outcome_unknown 需核实远程实际结果，unknown 表示未找到匹配记录。请求标识和完成状态保存在私有目录 requests.sqlite3。丢失历史后无法依赖去重。
+1. 请管理员提供经过核验的 OpenSSH 网关公钥记录。非标准端口记录使用 `[主机]:端口`。保存到 `~/.jsa/known_hosts` 或在向导中指定文件。
+2. 运行 `jsa init`，选择 API 自动发现、粘贴 SSH 命令、手动登记或导入新版 YAML。SSH 命令只接受 `ssh [-p 端口] 路由用户@网关`，不会执行原文。使用公钥时先将密钥加载到本机 ssh-agent。
+3. API 方式使用 HTTPS。选择 Access Key、账号密码换短期 Token 或已有 Token。需要再次认证时在本人终端运行 `jsa auth login`，再运行 `jsa assets sync`。API 身份与 SSH 连接身份独立。
+4. 从下列示例中把 `production-01` 换成列表中的唯一 ID。先核对账号与地址。
 
-## Agent 接入
-
-将 [Skill](skills/jumpserver-agent/SKILL.md) 所在文件夹放入 Agent 的技能目录，并让 jsa 在 PATH 中可用。MCP 客户端选择 stdio，command 使用安装目录下 Scripts/jsa-mcp.exe 的绝对路径，args 为空。也可使用安装环境 python.exe 和参数 ["-m","jumpserver_agent.mcp_server"]。两种入口使用相同 Windows 用户和 JSA_HOME。工具提供 list_machines、connect、execute、status、disconnect。execute 接收 machine、task_id 和 query、command、script 文本三选一。不同入口沿用 task_id 即可复用连接。
-
-## 验证与回退
-
-Python 包和 C# 弹窗源码位于 `src/jumpserver_agent/`。在仓库根目录激活虚拟环境后，先以可编辑模式安装，让命令行和后台进程加载工作区源码。
-
-```powershell
-python -m pip install -e ".[mcp]" ruff mypy
-python -X utf8 -m unittest discover -s tests -v
-python -m compileall -q src/jumpserver_agent
-ruff check src tests
-mypy --ignore-missing-imports src/jumpserver_agent
-python -m pip wheel --no-deps . -w dist
+```sh
+jsa doctor
+jsa assets list
+jsa inspect disk production-01
+jsa inspect all production-01 --service nginx.service --json
+jsa inspect cpu production-01 production-02 --json
 ```
 
-测试不连接外部机器。Windows 集成用例临时写入随机测试凭据，检验 AskPass 读取后删除，服务测试使用独立目录。回退前停止提交请求，核实未知结果并断开任务，恢复旧版本和原配置。不要将本机清单、凭据、可信记录或会话数据提交到仓库。
+`inspect all` 默认检查系统、CPU、内存、磁盘和网络，传入 `--service` 后追加指定服务。服务状态依赖 systemd。目标需支持 SSH exec、POSIX shell、hostname -I、id 和 Linux 常用系统工具。仅支持固定账号与 IP，不支持登录后人工选择资产的菜单。
+
+## 等待验证与管理权限
+
+CLI 交互时在终端验证，MCP 调用时可在本机浏览器接手。无浏览器时在同一账号下运行 `jsa auth verify TASK_ID`。审批中可关闭终端，使用 `jsa tasks list` 和 `jsa tasks status TASK_ID --json` 查询。不要重复提交。审批缺少可信查询地址时到 JumpServer 核实。取消无法撤销已执行操作。
+
+默认 `readonly` 仅允许预设查询。仅本人在交互终端运行 `jsa policy set production-01 confirm` 才能启用逐次确认的自定义操作。`jsa policy reset production-01` 恢复只读。`full` 允许授权范围内免常规确认，风险较高。任何模式都受服务端权限限制。
+
+## 接入 Agent
+
+先在终端完成初始化。以下命令默认预览，确认路径后再添加 `--apply`。支持 `codex`、`claude`、`cursor` 和 `openclaw` 的配置适配，需在目标客户端验证。
+
+```sh
+jsa skills list
+jsa skills install --client codex
+jsa skills install --client codex --apply
+jsa mcp install --client codex
+jsa mcp install --client codex --apply
+jsa mcp status --client codex
+```
+
+也可将客户端 stdio 命令设为 `jsa`，参数为 `["mcp","serve"]`。客户端要能从 PATH 找到该程序。卸载使用 `skills uninstall` 或 `mcp uninstall`，先预览再应用。通过 `jsa schema --json` 查看命令。退出码 7 表示等待人工操作，按 `meta.task_id` 跟踪任务。
+
+## 开发与限制
+
+在仓库根目录运行 `go build -o build/jsa.exe ./cmd/jsa`，其他平台可去掉 .exe。检查使用 `go vet ./...`、`go test ./...` 和 `go test -race ./internal/...`。分发测试还需要 Node.js、npm、tar 和系统脚本解释器。
+
+Go 版不读取或迁移旧 Python 版配置。历史源码不参与 Go 构建，勿加载旧的 jumpserver-agent Skill。参阅[真实部署验证清单](docs/validation/jumpserver-v3.md)与[平台记录](docs/validation/platforms.md)。

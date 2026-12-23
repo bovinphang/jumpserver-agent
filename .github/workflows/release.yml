@@ -1,0 +1,55 @@
+name: Release rehearsal
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 校验所选标签和提交
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_TYPE" == tag ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_REF")" = "$(git ls-remote --refs origin "$GITHUB_REF" | cut -f1)"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: go test ./...
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: release --skip=publish
+      - run: node scripts/verify-release.js dist "$GITHUB_REF_NAME"
+      - run: npm pack ./packaging/npm --pack-destination dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-candidate
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/checksums.txt
+            dist/*.tgz
+  smoke:
+    needs: candidate
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-candidate
+          path: dist
+      - run: node scripts/smoke-release.js dist

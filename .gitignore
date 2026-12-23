@@ -35,3 +35,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 docs/superpowers/
+.jsa/
+packaging/npm/checksums.txt
+packaging/npm/bin/
+node_modules/
+*.tgz

@@ -20,7 +20,7 @@ export JSA_RELEASE_DIR="$PWD/dist"
 sh scripts/install.sh 1.0.0-beta.1
 ```
 
-已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/jumpserver-agent-1.0.0-beta.1.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
+已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/jumpserver-agent-cli-1.0.0-beta.1.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
 
 ## 第一次连接
 

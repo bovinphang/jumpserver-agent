@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bovinphang/jumpserver-agent/skills"
+	"github.com/bovinphang/jumpserver-agent-cli/skills"
 	"github.com/pelletier/go-toml/v2"
 )
 

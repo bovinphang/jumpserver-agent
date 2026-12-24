@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bovinphang/jumpserver-agent/internal/remote"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/remote"
 	"gopkg.in/yaml.v3"
 )
 

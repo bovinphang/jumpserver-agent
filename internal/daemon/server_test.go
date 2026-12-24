@@ -2,8 +2,8 @@ package daemon
 
 import (
 	"context"
-	"github.com/bovinphang/jumpserver-agent/internal/config"
-	"github.com/bovinphang/jumpserver-agent/internal/remote"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/config"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/remote"
 	"path/filepath"
 	"testing"
 	"time"

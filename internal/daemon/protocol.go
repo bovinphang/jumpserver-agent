@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/bovinphang/jumpserver-agent/internal/config"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/config"
 	"github.com/gofrs/flock"
 	"io"
 	"net"

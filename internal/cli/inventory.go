@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bovinphang/jumpserver-agent/internal/config"
-	"github.com/bovinphang/jumpserver-agent/internal/daemon"
-	"github.com/bovinphang/jumpserver-agent/internal/remote"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/config"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/daemon"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/remote"
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"

@@ -2,8 +2,8 @@ package cli
 
 import (
 	"fmt"
-	"github.com/bovinphang/jumpserver-agent/internal/daemon"
-	"github.com/bovinphang/jumpserver-agent/internal/inspect"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/daemon"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/inspect"
 	"github.com/spf13/cobra"
 	"os"
 	"strings"

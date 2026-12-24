@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bovinphang/jumpserver-agent/internal/inspect"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/inspect"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

@@ -2,8 +2,8 @@ package cli
 
 import (
 	"context"
-	"github.com/bovinphang/jumpserver-agent/internal/daemon"
-	"github.com/bovinphang/jumpserver-agent/internal/remote"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/daemon"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/remote"
 	"io"
 	"path/filepath"
 	"testing"

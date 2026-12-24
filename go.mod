@@ -1,4 +1,4 @@
-module github.com/bovinphang/jumpserver-agent
+module github.com/bovinphang/jumpserver-agent-cli
 
 go 1.26.7
 

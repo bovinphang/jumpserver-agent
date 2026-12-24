@@ -18,7 +18,7 @@ pwsh -File scripts/install.ps1 -Version v1.0.0-beta.1
 
 直接部署时从同一版本获取 checksums.txt 和对应 jsa-版本-系统-架构 归档。系统为 windows、darwin、linux，架构为 amd64 或 arm64。用 Get-FileHash、sha256sum 或 shasum -a 256 核对 SHA-256，在新目录解压 zip 或 tar.gz。确认 version 输出后再替换旧程序。
 
-npm 包需 Node.js 20+、curl 和 tar。先按下节生成内置清单和 tgz，再在临时项目运行 `npm install ./jumpserver-agent-1.0.0-beta.1.tgz`，用 `npx --offline jsa version` 检查。安装钩子需启用，离线时同样指定 JSA_RELEASE_DIR。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
+npm 包需 Node.js 20+、curl 和 tar。先按下节生成内置清单和 tgz，再在临时项目运行 `npm install ./jumpserver-agent-cli-1.0.0-beta.1.tgz`，用 `npx --offline jsa version` 检查。安装钩子需启用，离线时同样指定 JSA_RELEASE_DIR。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
 
 ## 候选验证
 

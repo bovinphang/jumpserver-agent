@@ -5,7 +5,7 @@ $arch = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().
 if ($arch -eq 'x64') { $arch = 'amd64' }
 if ($env:OS -ne 'Windows_NT' -or $arch -notin 'amd64','arm64') { throw 'Unsupported platform' }
 $pattern = '\d+\.\d+\.\d+(-(beta|rc)\.\d+)?'
-$base = 'https://github.com/bovinphang/jumpserver-agent/releases'
+$base = 'https://github.com/bovinphang/jumpserver-agent-cli/releases'
 if ($Version -eq 'latest') {
     $url = "$base/latest/download"
 } else {

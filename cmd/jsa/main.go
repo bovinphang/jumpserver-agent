@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"github.com/bovinphang/jumpserver-agent/internal/cli"
+	"github.com/bovinphang/jumpserver-agent-cli/internal/cli"
 	"os"
 	"os/signal"
 )

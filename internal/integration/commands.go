@@ -5,7 +5,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/bovinphang/jumpserver-agent/skills"
+	"github.com/bovinphang/jumpserver-agent-cli/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 )

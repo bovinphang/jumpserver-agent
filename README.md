@@ -8,7 +8,7 @@ An independent community CLI for authorized Linux assets behind JumpServer. The 
 
 Choose the Windows, Linux or macOS archive for amd64 or arm64. Verify its checksum against a trusted manifest, extract it and add its directory to PATH. Run `.\jsa.exe version` on Windows or `./jsa version` on Unix from the extracted directory. No Go or Python runtime is required.
 
-For an offline candidate set, point `JSA_RELEASE_DIR` to the absolute directory containing all six archives and checksums.txt. Run `pwsh -File scripts/install.ps1 -Version 1.0.0-beta.1` or `sh scripts/install.sh 1.0.0-beta.1` from this checkout. With Node 20+, the same directory can back `npm install -g ./dist/jumpserver-agent-1.0.0-beta.1.tgz`.
+For an offline candidate set, point `JSA_RELEASE_DIR` to the absolute directory containing all six archives and checksums.txt. Run `pwsh -File scripts/install.ps1 -Version 1.0.0-beta.1` or `sh scripts/install.sh 1.0.0-beta.1` from this checkout. With Node 20+, the same directory can back `npm install -g ./dist/jumpserver-agent-cli-1.0.0-beta.1.tgz`.
 
 Obtain verified OpenSSH host keys from your administrator. Supply a known_hosts file during setup. Load your SSH key into the local ssh-agent if using public key authentication. The wizard accepts manual registration, a restricted SSH command, version 1 YAML or authorized asset discovery over HTTPS.
 

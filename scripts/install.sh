@@ -5,7 +5,7 @@ case $(uname -s) in Linux) os=linux;; Darwin) os=darwin;; *) fail 'Unsupported O
 case $(uname -m) in x86_64) arch=amd64;; arm64|aarch64) arch=arm64;; *) fail 'Unsupported CPU';; esac
 dir=${JSA_INSTALL_DIR:-"$HOME/.local/bin"}
 v=${1:-latest}
-base=https://github.com/bovinphang/jumpserver-agent/releases
+base=https://github.com/bovinphang/jumpserver-agent-cli/releases
 if [ "$v" = latest ]; then
   url=$base/latest/download
 else

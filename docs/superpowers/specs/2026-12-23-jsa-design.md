@@ -112,7 +112,7 @@ MCP 工具统一添加 `jsa_` 前缀。首版开放 `auth_status`、`assets_list
 
 三种渠道共用 GoReleaser 构建的 Windows、macOS、Linux 各 amd64 和 arm64 共六份产物。Windows 使用 zip，其他系统使用 tar.gz，附 SHA-256 清单、安装说明和更新日志。
 
-- npm 启动器匹配平台及自身版本，使用包内校验清单验证下载。包名暂定 `jumpserver-agent`，需确认可用性与发布权限。
+- npm 启动器匹配平台及自身版本，使用包内校验清单验证下载。包名暂定 `jumpserver-agent-cli`，需确认可用性与发布权限。
 - PowerShell 和 Shell 脚本支持稳定版及指定版本，默认安装到 Windows 的 `%LOCALAPPDATA%\Programs\jsa` 或其他系统的 `~/.local/bin`。检查 PATH 并提示运行诊断。
 - GitHub Releases 提供直接下载和离线部署。升级沿用安装渠道，保留 Go 版配置。下载或校验失败保留原程序，降级前检查数据格式。
 

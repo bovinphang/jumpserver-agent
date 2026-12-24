@@ -36,7 +36,7 @@ function install(dir, sums, source) {
     const file = path.join(tmp, name)
     if (source) fs.copyFileSync(path.join(source, name), file)
     else {
-      const url = 'https://github.com/bovinphang/jumpserver-agent/releases/download/v' + version + '/' + name
+      const url = 'https://github.com/bovinphang/jumpserver-agent-cli/releases/download/v' + version + '/' + name
       execFileSync('curl', ['-q', '-fsSL', '--proto', '=https', '--max-time', '180', '-o', file, url])
     }
     if (digest(file) !== hash) throw new Error('SHA-256 校验失败')

@@ -1,11 +1,5 @@
-__pycache__/
-*.pyc
-.ruff_cache/
-.mypy_cache/
-*.egg-info/
 build/
 dist/
-.venv/
 .local-secrets/
 inventory.json
 known_hosts
@@ -21,15 +15,11 @@ id_ed25519*
 *.sqlite*
 *.db
 *.exe
-*.whl
 *.log
 *.tmp
 .env
 .env.*
 *.local.json
-.pytest_cache/
-.coverage*
-htmlcov/
 .vscode/
 .idea/
 .DS_Store
@@ -38,6 +28,5 @@ docs/superpowers/
 .jsa/
 /checksums.txt
 /scripts/bin/
-/packaging/npm/checksums.txt
 node_modules/
 *.tgz

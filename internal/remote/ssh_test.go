@@ -60,7 +60,8 @@ func TestSSH(t *testing.T) {
 					var payload struct{ Command string }
 					_ = ssh.Unmarshal(r.Payload, &payload)
 					status := uint32(0)
-					if !strings.Contains(payload.Command, "hostname -I") || !strings.Contains(payload.Command, "id -un") || !strings.Contains(payload.Command, "10.0.0.1") {
+					// 地址两侧必须有分隔符，避免将 10.0.0.10 误判为 10.0.0.1。
+					if !strings.Contains(payload.Command, "hostname -I") || !strings.Contains(payload.Command, "id -un") || !strings.Contains(payload.Command, "' 10.0.0.1 '") {
 						status = 97
 					}
 					r.Reply(true, nil)

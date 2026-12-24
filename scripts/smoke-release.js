@@ -4,7 +4,7 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const { execFileSync, execSync } = require('node:child_process')
 const { version } = require('../package.json')
-const { asset } = require('./install')
+const { asset, digest } = require('./install')
 const { verify } = require('./verify-release')
 
 function smoke(dir) {
@@ -13,7 +13,7 @@ function smoke(dir) {
   const win = process.platform === 'win32'
   const bin = win ? 'jsa.exe' : 'jsa'
   const env = { ...process.env, JSA_RELEASE_DIR: dir, JSA_INSTALL_DIR: path.join(tmp, 'local bin') }
-  const opt = { env, cwd: tmp, encoding: 'utf8' }
+  const opt = { env, cwd: tmp, encoding: 'utf8', stdio: 'pipe' }
   function check(command, args = []) {
     assert.equal(execFileSync(command, [...args, 'version'], opt).trim(), 'jsa ' + version)
   }
@@ -27,13 +27,20 @@ function smoke(dir) {
     fs.copyFileSync(path.join(dir, 'bovinphang-jumpserver-agent-cli-' + version + '.tgz'), path.join(tmp, 'jsa.tgz'))
     const contents = execFileSync('tar', ['-tzf', 'jsa.tgz'], opt).trim().split(/\r?\n/)
     const files = ['package.json', 'README.md', 'README.zh-CN.md', 'LICENSE', 'CHANGELOG.md',
-      'scripts/install.js', 'scripts/run.js', 'checksums.txt']
+      'scripts/run.js', 'checksums.txt']
     assert.deepEqual(contents.sort(), files.map(file => 'package/' + file).sort())
     const readme = execFileSync('tar', ['-xOf', 'jsa.tgz', 'package/README.md'], opt)
     assert.ok(readme.includes('npm install -g @bovinphang/jumpserver-agent-cli'))
     fs.writeFileSync(path.join(tmp, 'package.json'), '{}')
-    execSync('npm install --offline --no-fund --no-audit ./jsa.tgz', opt)
-    check(process.execPath, ['node_modules/@bovinphang/jumpserver-agent-cli/scripts/run.js'])
+    const platform = 'bovinphang-jumpserver-agent-cli-' + process.platform + '-' + process.arch + '-' + version + '.tgz'
+    fs.copyFileSync(path.join(dir, platform), path.join(tmp, 'platform.tgz'))
+    execSync('npm install --offline --ignore-scripts --include=optional --no-fund --no-audit ./jsa.tgz ./platform.tgz', opt)
+    const runner = 'node_modules/@bovinphang/jumpserver-agent-cli/scripts/run.js'
+    check(process.execPath, [runner])
+    const installed = path.join(tmp, 'node_modules/@bovinphang/jumpserver-agent-cli-' + process.platform + '-' + process.arch)
+    assert.equal(digest(path.join(installed, bin)), digest(path.join(tmp, bin)))
+    fs.renameSync(installed, installed + '-missing')
+    assert.throws(() => check(process.execPath, [runner]), error => error.stderr.includes('--include=optional'))
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

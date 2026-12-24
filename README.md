@@ -50,7 +50,7 @@ API discovery uses HTTPS. Inspections run through the SSH gateway. The local dae
 
 ### Install with npm
 
-Use Node.js 20+, curl and tar. Allow the npm installation hook to download and verify the native binary.
+Starting with 1.0.2, use Node.js 20+ with npm optional dependencies enabled. npm installs the native package for your platform without contacting GitHub. If it is missing, reinstall with `--include=optional`.
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli
@@ -76,7 +76,7 @@ export JSA_RELEASE_DIR="$PWD/dist"
 sh scripts/install.sh 1.0.1
 ```
 
-With that environment variable set and the matching npm tarball available, you can instead run `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.1.tgz`. Before upgrading, run `jsa daemon stop` and back up your configuration. Use the same installation channel. See the [release guide](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md).
+Before upgrading, run `jsa daemon stop` and back up your configuration. Use the same installation channel. See the [release guide](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md).
 
 </details>
 

@@ -50,7 +50,7 @@ flowchart LR
 
 ### 通过 npm 安装
 
-准备 Node.js 20+、curl 和 tar，并允许 npm 安装钩子下载和校验原生程序。
+从 1.0.2 起，使用 Node.js 20+ 并启用 npm 可选依赖。npm 自动安装对应平台的原生程序，无需连接 GitHub。若缺少平台包，请在安装命令中加上 `--include=optional`。
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli
@@ -76,7 +76,7 @@ export JSA_RELEASE_DIR="$PWD/dist"
 sh scripts/install.sh 1.0.1
 ```
 
-设置上述环境变量后，如有配套 npm 包，也可改用 `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.1.tgz`。升级前运行 `jsa daemon stop` 并备份配置，沿用原安装渠道。参阅[发布指南](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md)。
+升级前运行 `jsa daemon stop` 并备份配置，沿用原安装渠道。参阅[发布指南](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md)。
 
 </details>
 

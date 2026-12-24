@@ -23,7 +23,7 @@ go run ./cmd/jsa --help
 
 源码运行应输出 `jsa dev`。调试本地二进制时，执行 `go build -o build/jsa ./cmd/jsa` 和 `./build/jsa version`。PowerShell 下执行 `go build -o build/jsa.exe ./cmd/jsa` 和 `.\build\jsa.exe version`。指定路径可以避免误用全局安装的版本。
 
-当前 CLI 使用 Go 实现。npm 用于分发二进制，`npm install` 会触发[安装脚本](scripts/install.js)。开发 Go 功能无需安装 npm 包或连接 JumpServer。
+当前 CLI 使用 Go 实现。npm 通过同版本的可选依赖分发原生程序。开发 Go 功能无需安装 npm 包或连接 JumpServer。
 
 <a id="architecture"></a>
 ## 核心架构与模块职责
@@ -119,5 +119,5 @@ npm test
 
 1. **准备**。确认授权、提交、标签、`package.json` 版本、双语变更日志、CI 和安全检查结果。在干净的检出目录执行 `goreleaser check` 和 `goreleaser release --snapshot --skip=publish`。快照不可用于 npm 正式发布。
 2. **验证候选包**。手动触发或推送 `v*` 标签会启动候选工作流。核对[归档校验](scripts/verify-release.js)、npm 打包和[试安装](scripts/smoke-release.js)，覆盖 Linux、macOS、Windows 的 amd64 与 arm64。缺少原生运行结果的平台标为未验证。
-3. **推送前核对发布条件**。当前只有推送 `v1.0.1` 才会在试安装通过后调用 GitHub 发布流程。新版本需复核两个工作流中的版本限制。标签移动或校验值不符时立即停止。披露未签名状态，核对草稿附件，发布后重新下载验证。
-4. **单独发布 npm**。GitHub 发布复核并获得授权后，使用已验证的 tgz。beta/rc 使用 `next`，稳定版使用 `latest`。失败时仅重试同一份已核验的包，不重新构建或覆盖已有版本。
+3. **推送前核对发布条件**。当前只有推送 `v1.0.2` 才会在试安装通过后调用 GitHub 发布流程。新版本需复核两个工作流中的版本限制。标签移动或校验值不符时立即停止。披露未签名状态，核对草稿附件，发布后重新下载验证。
+4. **单独发布 npm**。GitHub 发布复核并获得授权后，先发布六个平台包并核对完整性，再发布主包。beta/rc 使用 `next`，稳定版使用 `latest`。失败时仅重试同一份已核验的包，不重新构建或覆盖已有版本。

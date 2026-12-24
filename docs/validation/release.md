@@ -2,7 +2,7 @@
 
 [平台结果](platforms.md) · [接口限制](jumpserver-v3.md) · [发布顺序](../release.md)
 
-构建产物位于当前工作树的 `dist/`，不纳入版本控制。完整交付集包含六个归档、`checksums.txt` 和 npm 的 tgz。npm 包自身不内嵌可执行程序，离线使用时指定 `JSA_RELEASE_DIR`。公开发布和系统级安装均未执行。
+构建产物位于当前工作树的 `dist/`，不纳入版本控制。完整交付集包含六个归档、`checksums.txt` 和七个 npm 包（六个平台包及主包）。独立脚本离线安装时使用 `JSA_RELEASE_DIR`。
 
 ## 计划对应关系
 

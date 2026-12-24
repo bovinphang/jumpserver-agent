@@ -1,18 +1,16 @@
 {
   "name": "@bovinphang/jumpserver-agent-cli",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "bin": {
     "jsa": "scripts/run.js"
   },
   "scripts": {
-    "postinstall": "node scripts/install.js",
     "test": "node --test scripts/install.test.js"
   },
   "engines": {
     "node": ">=20"
   },
   "files": [
-    "scripts/install.js",
     "scripts/run.js",
     "checksums.txt",
     "CHANGELOG.md",
@@ -51,5 +49,13 @@
   "homepage": "https://github.com/bovinphang/jumpserver-agent-cli#readme",
   "bugs": {
     "url": "https://github.com/bovinphang/jumpserver-agent-cli/issues"
+  },
+  "optionalDependencies": {
+    "@bovinphang/jumpserver-agent-cli-darwin-x64": "1.0.2",
+    "@bovinphang/jumpserver-agent-cli-darwin-arm64": "1.0.2",
+    "@bovinphang/jumpserver-agent-cli-linux-x64": "1.0.2",
+    "@bovinphang/jumpserver-agent-cli-linux-arm64": "1.0.2",
+    "@bovinphang/jumpserver-agent-cli-win32-x64": "1.0.2",
+    "@bovinphang/jumpserver-agent-cli-win32-arm64": "1.0.2"
   }
 }

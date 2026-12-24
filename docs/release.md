@@ -7,18 +7,18 @@ npm 安装命令为 `npm install -g @bovinphang/jumpserver-agent-cli`。暂不�
 在可信的仓库检出目录中运行脚本。省略版本时选择 GitHub 最新稳定版，指定版本可带 v。脚本依赖 curl 和 tar，Windows 使用系统自带的 curl.exe、tar.exe，Linux 和 macOS 还需要 sha256sum 或 shasum。
 
 ```sh
-sh scripts/install.sh v1.0.2
+sh scripts/install.sh v1.0.3
 ```
 
 ```powershell
-pwsh -File scripts/install.ps1 -Version v1.0.2
+pwsh -File scripts/install.ps1 -Version v1.0.3
 ```
 
 默认写入 ~/.local/bin 或 %LOCALAPPDATA%\Programs\jsa，可通过 JSA_INSTALL_DIR 指定其他目录。将提示的目录加入 PATH 后运行 `jsa version` 和 `jsa doctor`。设置 JSA_RELEASE_DIR 为可信离线目录绝对路径时，脚本从该目录读取 checksums.txt 和归档。离线清单必须独立确认来源，脚本按清单选择版本，含预发布版本的目录请显式指定版本。
 
 直接部署时从同一版本获取 checksums.txt 和对应 jsa-版本-系统-架构 归档。系统为 windows、darwin、linux，架构为 amd64 或 arm64。用 Get-FileHash、sha256sum 或 shasum -a 256 核对 SHA-256，在新目录解压 zip 或 tar.gz。确认 version 输出后再替换旧程序。
 
-从 1.0.2 起，npm 需要 Node.js 20+ 和可选依赖。离线试装时在空项目中同时指定主包和当前平台包，例如 Windows x64 使用 `npm install --offline --ignore-scripts --no-audit ./bovinphang-jumpserver-agent-cli-1.0.2.tgz ./bovinphang-jumpserver-agent-cli-win32-x64-1.0.2.tgz`。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
+从 1.0.3 起，npm 需要 Node.js 20+ 和可选依赖。离线试装时在空项目中同时指定主包和当前平台包，例如 Windows x64 使用 `npm install --offline --ignore-scripts --no-audit ./bovinphang-jumpserver-agent-cli-1.0.3.tgz ./bovinphang-jumpserver-agent-cli-win32-x64-1.0.3.tgz`。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
 
 ## 候选验证
 
@@ -26,7 +26,7 @@ pwsh -File scripts/install.ps1 -Version v1.0.2
 
 ```sh
 goreleaser release --skip=publish
-node scripts/verify-release.js dist v1.0.2
+node scripts/verify-release.js dist v1.0.3
 node scripts/pack-release.js dist
 node scripts/smoke-release.js dist
 ```

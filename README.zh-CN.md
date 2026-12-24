@@ -50,7 +50,7 @@ flowchart LR
 
 ### 通过 npm 安装
 
-从 1.0.2 起，使用 Node.js 20+ 并启用 npm 可选依赖。npm 自动安装对应平台的原生程序，无需连接 GitHub。若缺少平台包，请在安装命令中加上 `--include=optional`。
+从 1.0.3 起，使用 Node.js 20+ 并启用 npm 可选依赖。npm 自动安装对应平台的原生程序，无需连接 GitHub。若缺少平台包，请在安装命令中加上 `--include=optional`。
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli

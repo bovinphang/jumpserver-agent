@@ -59,7 +59,11 @@ test('install', t => {
       if (file !== name) {
         const target = platform === 'win32' ? 'jsa.exe' : 'jsa'
         if (target !== bin) fs.copyFileSync(path.join(tmp, bin), path.join(tmp, target))
-        execFileSync('tar', [win ? '-acf' : '-czf', file, target], { cwd: tmp })
+        if (platform === 'win32' && !win) {
+          execFileSync('zip', ['-q', file, target], { cwd: tmp })
+        } else {
+          execFileSync('tar', [win ? '-acf' : '-czf', file, target], { cwd: tmp })
+        }
       }
       rows.push(require('./install').digest(path.join(tmp, file)) + '  ' + file)
     }

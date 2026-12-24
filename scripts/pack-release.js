@@ -25,7 +25,11 @@ function pack(dir) {
         const bin = platform === 'win32' ? 'jsa.exe' : 'jsa'
         const archive = asset(version, platform, arch)
         fs.copyFileSync(path.join(dir, archive), path.join(folder, archive))
-        execFileSync('tar', ['-xf', archive, bin], { cwd: folder })
+        if (platform === 'win32' && process.platform !== 'win32') {
+          execFileSync('unzip', ['-q', archive, bin], { cwd: folder })
+        } else {
+          execFileSync('tar', ['-xf', archive, bin], { cwd: folder })
+        }
         if (!fs.lstatSync(path.join(folder, bin)).isFile()) throw new Error('无效文件 ' + bin)
         fs.chmodSync(path.join(folder, bin), 0o755)
         fs.copyFileSync(path.join(__dirname, '../LICENSE'), path.join(folder, 'LICENSE'))

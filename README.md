@@ -50,7 +50,7 @@ API discovery uses HTTPS. Inspections run through the SSH gateway. The local dae
 
 ### Install with npm
 
-Starting with 1.0.2, use Node.js 20+ with npm optional dependencies enabled. npm installs the native package for your platform without contacting GitHub. If it is missing, reinstall with `--include=optional`.
+Starting with 1.0.3, use Node.js 20+ with npm optional dependencies enabled. npm installs the native package for your platform without contacting GitHub. If it is missing, reinstall with `--include=optional`.
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli

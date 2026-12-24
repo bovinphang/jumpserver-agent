@@ -7,7 +7,7 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## 1.0.2（未发布）
+## [1.0.3] - 2026-12-24
 
 - npm 按平台安装原生程序，移除安装时对 GitHub 的依赖。
 

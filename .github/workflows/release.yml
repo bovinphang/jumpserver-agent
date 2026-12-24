@@ -26,6 +26,7 @@ jobs:
         with:
           node-version: 22
       - run: go test ./...
+      - run: npm test
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: '~> v2'
@@ -58,7 +59,7 @@ jobs:
       - run: node scripts/smoke-release.js dist
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.2'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.3'
     needs: smoke
     permissions:
       contents: write

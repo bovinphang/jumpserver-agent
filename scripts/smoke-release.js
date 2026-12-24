@@ -3,8 +3,8 @@ const os = require('node:os')
 const path = require('node:path')
 const assert = require('node:assert/strict')
 const { execFileSync, execSync } = require('node:child_process')
-const { version } = require('../packaging/npm/package.json')
-const { asset } = require('../packaging/npm/install')
+const { version } = require('../package.json')
+const { asset } = require('./install')
 const { verify } = require('./verify-release')
 
 function smoke(dir) {
@@ -25,9 +25,15 @@ function smoke(dir) {
     execFileSync(win ? 'pwsh' : 'sh', win ? ['-NoProfile', '-File', script, version] : [script, version], opt)
     check(path.join(env.JSA_INSTALL_DIR, bin))
     fs.copyFileSync(path.join(dir, 'bovinphang-jumpserver-agent-cli-' + version + '.tgz'), path.join(tmp, 'jsa.tgz'))
+    const contents = execFileSync('tar', ['-tzf', 'jsa.tgz'], opt).trim().split(/\r?\n/)
+    const files = ['package.json', 'README.md', 'README.zh-CN.md', 'LICENSE', 'CHANGELOG.md',
+      'scripts/install.js', 'scripts/run.js', 'checksums.txt']
+    assert.deepEqual(contents.sort(), files.map(file => 'package/' + file).sort())
+    const readme = execFileSync('tar', ['-xOf', 'jsa.tgz', 'package/README.md'], opt)
+    assert.ok(readme.includes('npm install -g @bovinphang/jumpserver-agent-cli'))
     fs.writeFileSync(path.join(tmp, 'package.json'), '{}')
     execSync('npm install --offline --no-fund --no-audit ./jsa.tgz', opt)
-    check(process.execPath, ['node_modules/@bovinphang/jumpserver-agent-cli/run.js'])
+    check(process.execPath, ['node_modules/@bovinphang/jumpserver-agent-cli/scripts/run.js'])
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

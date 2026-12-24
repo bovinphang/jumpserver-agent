@@ -1,8 +1,8 @@
 # JumpServer Agent CLI
 
-[English](README.md) · [安全说明](SECURITY.md) · [安装和发布](docs/release.md)
+[English](README.md) · [安全说明](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/SECURITY.md) · [安装和发布](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md)
 
-`jsa` 是面向用户和可信 AI Agent 的独立社区工具。通过 JumpServer 连接获授权的 Linux 主机，默认只允许预设巡检。1.0.0 未签名，安装时按 SHA-256 校验归档。
+`jsa` 是面向用户和可信 AI Agent 的独立社区工具。通过 JumpServer 连接获授权的 Linux 主机，默认只允许预设巡检。1.0.1 未签名，安装时按 SHA-256 校验归档。
 
 ## 安装
 
@@ -20,15 +20,15 @@ jsa doctor
 
 ```powershell
 $env:JSA_RELEASE_DIR = (Resolve-Path .\dist).Path
-pwsh -File .\scripts\install.ps1 -Version 1.0.0
+pwsh -File .\scripts\install.ps1 -Version 1.0.1
 ```
 
 ```sh
 export JSA_RELEASE_DIR="$PWD/dist"
-sh scripts/install.sh 1.0.0
+sh scripts/install.sh 1.0.1
 ```
 
-已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.0.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
+已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.1.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
 
 ## 第一次连接
 
@@ -72,4 +72,4 @@ jsa mcp status --client codex
 
 在仓库根目录运行 `go build -o build/jsa.exe ./cmd/jsa`，其他平台可去掉 .exe。检查使用 `go vet ./...`、`go test ./...` 和 `go test -race ./internal/...`。分发测试还需要 Node.js、npm、tar 和系统脚本解释器。
 
-Go 版不读取或迁移旧 Python 版配置。历史源码不参与 Go 构建，勿加载旧的 jumpserver-agent Skill。参阅[真实部署验证清单](docs/validation/jumpserver-v3.md)与[平台记录](docs/validation/platforms.md)。
+Go 版不读取或迁移旧 Python 版配置。历史源码不参与 Go 构建，勿加载旧的 jumpserver-agent Skill。参阅[真实部署验证清单](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/validation/jumpserver-v3.md)与[平台记录](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/validation/platforms.md)。

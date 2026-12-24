@@ -7,6 +7,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.0.1] - 2026-12-24
+
+- npm 发布包直接收录仓库 README、MIT 许可证及完整包信息。
+
 ## 1.0.0
 
 新增 Go 版 jsa、六平台安装包和 npm 安装入口。

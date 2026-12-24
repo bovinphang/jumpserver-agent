@@ -1,8 +1,5 @@
-name: Publish verified v1.0.0
-on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/publish-v1.yml]
+name: Publish verified release
+on: workflow_call
 permissions:
   actions: read
   contents: write
@@ -10,32 +7,30 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      SHA: 9e5b99dc583b7b1967c3e9765aca71d239ce28db
+      SHA: ${{ github.sha }}
       GH_REPO: bovinphang/jumpserver-agent-cli
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e5b99dc583b7b1967c3e9765aca71d239ce28db
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: 校验工作流、标签和提交
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          test "$(gh api repos/$GH_REPO/git/ref/tags/v1.0.0 --jq .object.sha)" = "$SHA"
-          for id in 51503417711 51503417637 51503417650 51503417573; do
-            test "$(gh api repos/$GH_REPO/actions/runs/$id --jq '.head_sha + ":" + .conclusion')" = "$SHA:success"
+          test "$(gh api repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME --jq .object.sha)" = "$SHA"
+          for workflow in ci integration security; do
+            test "$(gh api "repos/$GH_REPO/actions/workflows/$workflow.yml/runs?head_sha=$SHA&branch=main&event=push" --jq '.workflow_runs[0].conclusion')" = success
           done
       - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 51503417711
           name: unsigned-candidate
           path: dist
       - name: 核验归档及 npm 包
         run: |
-          node scripts/verify-release.js dist v1.0.0
-          tar -xOf dist/bovinphang-jumpserver-agent-cli-1.0.0.tgz package/checksums.txt | cmp - dist/checksums.txt
+          node scripts/verify-release.js dist $GITHUB_REF_NAME
+          tar -xOf dist/bovinphang-jumpserver-agent-cli-${GITHUB_REF_NAME#v}.tgz package/checksums.txt | cmp - dist/checksums.txt
           node scripts/smoke-release.js dist
           cd dist
           sha256sum *.zip *.tar.gz *.tgz checksums.txt > ../manifest
@@ -45,10 +40,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release create v1.0.0 --verify-tag --draft --title 'JumpServer Agent CLI v1.0.0' --notes '支持 Windows、macOS、Linux 的 x64 和 ARM64。首版未签名及公证，请核对 checksums.txt 中的 SHA-256。npm 安装命令为 npm install -g @bovinphang/jumpserver-agent-cli。' dist/*.zip dist/*.tar.gz dist/*.tgz dist/checksums.txt
-          gh release download v1.0.0 -D draft
+          gh release create $GITHUB_REF_NAME --verify-tag --draft --title "JumpServer Agent CLI $GITHUB_REF_NAME" --notes '支持 Windows、macOS、Linux 的 x64 和 ARM64。本版未签名及公证，请核对 checksums.txt 中的 SHA-256。npm 安装命令为 npm install -g @bovinphang/jumpserver-agent-cli。' dist/*.zip dist/*.tar.gz dist/*.tgz dist/checksums.txt
+          gh release download $GITHUB_REF_NAME -D draft
           (cd draft && sha256sum -c ../manifest)
-          test "$(gh api repos/$GH_REPO/git/ref/tags/v1.0.0 --jq .object.sha)" = "$SHA"
-          gh release edit v1.0.0 --draft=false --latest
-          gh release download v1.0.0 -D published
+          test "$(gh api repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME --jq .object.sha)" = "$SHA"
+          gh release edit $GITHUB_REF_NAME --draft=false --latest
+          gh release download $GITHUB_REF_NAME -D published
           (cd published && sha256sum -c ../manifest)

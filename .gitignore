@@ -36,7 +36,8 @@ htmlcov/
 Thumbs.db
 docs/superpowers/
 .jsa/
-packaging/npm/checksums.txt
-packaging/npm/bin/
+/checksums.txt
+/scripts/bin/
+/packaging/npm/checksums.txt
 node_modules/
 *.tgz

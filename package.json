@@ -1,0 +1,55 @@
+{
+  "name": "@bovinphang/jumpserver-agent-cli",
+  "version": "1.0.1",
+  "bin": {
+    "jsa": "scripts/run.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install.js",
+    "test": "node --test scripts/install.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "scripts/install.js",
+    "scripts/run.js",
+    "checksums.txt",
+    "CHANGELOG.md",
+    "README.zh-CN.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bovinphang/jumpserver-agent-cli.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "description": "JumpServer Agent CLI for authorized asset inspection",
+  "author": "BovinPhang",
+  "license": "MIT",
+  "keywords": [
+    "jumpserver",
+    "cli",
+    "agent",
+    "ai-agent",
+    "mcp",
+    "skills",
+    "ssh",
+    "devops"
+  ],
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "homepage": "https://github.com/bovinphang/jumpserver-agent-cli#readme",
+  "bugs": {
+    "url": "https://github.com/bovinphang/jumpserver-agent-cli/issues"
+  }
+}

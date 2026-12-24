@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const { asset, checksum, digest } = require('../packaging/npm/install')
+const { asset, checksum, digest } = require('./install')
 
 function channel(tag) {
   if (!/^v\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$/.test(tag)) throw new Error('无效标签')
@@ -24,10 +24,10 @@ function verify(dir, version) {
 if (require.main === module) {
   const [, , dir, tag] = process.argv
   const target = channel(tag)
-  const pkg = require('../packaging/npm/package.json')
+  const pkg = require('../package.json')
   if ('v' + pkg.version !== tag) throw new Error('npm 版本与标签不符')
   const sums = verify(dir, pkg.version)
-  fs.copyFileSync(sums, path.resolve(__dirname, '../packaging/npm/checksums.txt'))
+  fs.copyFileSync(sums, path.resolve(__dirname, '../checksums.txt'))
   console.log('校验通过，npm 演练渠道 ' + target)
 }
 module.exports = { channel, verify }

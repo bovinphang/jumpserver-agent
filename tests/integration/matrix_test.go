@@ -11,7 +11,7 @@ func TestMatrix(t *testing.T) {
 
 func runDistribution(t *testing.T, name string) {
 	t.Helper()
-	cmd := exec.Command("node", "--test", "--test-name-pattern=^"+name+"$", "packaging/npm/install.test.js")
+	cmd := exec.Command("node", "--test", "--test-name-pattern=^"+name+"$", "scripts/install.test.js")
 	cmd.Dir = "../.."
 	output, err := cmd.CombinedOutput()
 	if err != nil {

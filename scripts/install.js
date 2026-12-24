@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { createHash } = require('node:crypto')
-const { version } = require('./package.json')
+const { version } = require('../package.json')
 
 function asset(v, platform = process.platform, arch = process.arch) {
   if (!['linux', 'darwin', 'win32'].includes(platform) || !['arm64', 'x64'].includes(arch)) {
@@ -53,7 +53,7 @@ function install(dir, sums, source) {
   }
 }
 
-if (require.main === module) {
-  install(path.join(__dirname, 'bin'), path.join(__dirname, 'checksums.txt'), process.env.JSA_RELEASE_DIR)
+if (require.main === module && !fs.existsSync(path.join(__dirname, '..', 'go.mod'))) {
+  install(path.join(__dirname, 'bin'), path.join(__dirname, '..', 'checksums.txt'), process.env.JSA_RELEASE_DIR)
 }
 module.exports = { asset, checksum, digest, install }

@@ -1,5 +1,8 @@
-name: Release rehearsal
-on: workflow_dispatch
+name: Release candidate
+on:
+  workflow_dispatch:
+  push:
+    tags: [v1.0.0]
 permissions:
   contents: read
 jobs:

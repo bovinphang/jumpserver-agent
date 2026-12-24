@@ -7,6 +7,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.0.0
+
+新增 Go 版 jsa、六平台安装包和 npm 安装入口。
+
 ## 1.0.0-beta.1（本地候选）
 
 - 新增 Go CLI、默认只读巡检、用户级后台进程、六个内嵌 Skills 和 MCP stdio 服务。

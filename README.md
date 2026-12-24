@@ -1,14 +1,22 @@
 # JumpServer Agent CLI
 
-[简体中文与安装步骤](README.zh-CN.md) · [Security](SECURITY.md) · [Release rehearsal](docs/release.md)
+[简体中文与安装步骤](README.zh-CN.md) · [Security](SECURITY.md) · [Release guide](docs/release.md)
 
-An independent community CLI for authorized Linux assets behind JumpServer. The Go version is a local **1.0.0-beta.1** candidate. No public release has been made. The Python command and configuration formats are not supported.
+An independent community CLI for authorized Linux assets behind JumpServer. Version 1.0.0 uses SHA-256 checksums without code signing. The Python command and configuration formats are not supported.
 
 ## Quick start
 
+Node.js 20+ · curl · tar
+
+```sh
+npm install -g @bovinphang/jumpserver-agent-cli
+jsa version
+jsa doctor
+```
+
 Choose the Windows, Linux or macOS archive for amd64 or arm64. Verify its checksum against a trusted manifest, extract it and add its directory to PATH. Run `.\jsa.exe version` on Windows or `./jsa version` on Unix from the extracted directory. No Go or Python runtime is required.
 
-For an offline candidate set, point `JSA_RELEASE_DIR` to the absolute directory containing all six archives and checksums.txt. Run `pwsh -File scripts/install.ps1 -Version 1.0.0-beta.1` or `sh scripts/install.sh 1.0.0-beta.1` from this checkout. With Node 20+, the same directory can back `npm install -g ./dist/jumpserver-agent-cli-1.0.0-beta.1.tgz`.
+For an offline candidate set, point `JSA_RELEASE_DIR` to the absolute directory containing all six archives and checksums.txt. Run `pwsh -File scripts/install.ps1 -Version 1.0.0` or `sh scripts/install.sh 1.0.0` from this checkout. With Node 20+, the same directory can back `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.0.tgz`.
 
 Obtain verified OpenSSH host keys from your administrator. Supply a known_hosts file during setup. Load your SSH key into the local ssh-agent if using public key authentication. The wizard accepts manual registration, a restricted SSH command, version 1 YAML or authorized asset discovery over HTTPS.
 

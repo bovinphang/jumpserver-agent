@@ -24,10 +24,10 @@ function smoke(dir) {
     const script = path.join(__dirname, win ? 'install.ps1' : 'install.sh')
     execFileSync(win ? 'pwsh' : 'sh', win ? ['-NoProfile', '-File', script, version] : [script, version], opt)
     check(path.join(env.JSA_INSTALL_DIR, bin))
-    fs.copyFileSync(path.join(dir, 'jumpserver-agent-cli-' + version + '.tgz'), path.join(tmp, 'jsa.tgz'))
+    fs.copyFileSync(path.join(dir, 'bovinphang-jumpserver-agent-cli-' + version + '.tgz'), path.join(tmp, 'jsa.tgz'))
     fs.writeFileSync(path.join(tmp, 'package.json'), '{}')
     execSync('npm install --offline --no-fund --no-audit ./jsa.tgz', opt)
-    check(process.execPath, ['node_modules/jumpserver-agent-cli/run.js'])
+    check(process.execPath, ['node_modules/@bovinphang/jumpserver-agent-cli/run.js'])
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

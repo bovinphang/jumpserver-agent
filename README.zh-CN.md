@@ -2,9 +2,17 @@
 
 [English](README.md) · [安全说明](SECURITY.md) · [安装和发布](docs/release.md)
 
-`jsa` 是面向用户和可信 AI Agent 的独立社区工具。通过 JumpServer 连接获授权的 Linux 主机，默认只允许预设巡检。Go 版处于 **1.0.0-beta.1 本地候选阶段**，还没有公开发布。不要从 npm 下载名称相同但来源未核实的包。
+`jsa` 是面向用户和可信 AI Agent 的独立社区工具。通过 JumpServer 连接获授权的 Linux 主机，默认只允许预设巡检。1.0.0 未签名，安装时按 SHA-256 校验归档。
 
 ## 安装
+
+Node.js 20+ · curl · tar
+
+```sh
+npm install -g @bovinphang/jumpserver-agent-cli
+jsa version
+jsa doctor
+```
 
 在 Windows、macOS 或 Linux 选择匹配 CPU 的归档。Intel 和 AMD 64 位使用 amd64，Apple Silicon 和其他 ARM64 设备使用 arm64。核对可信的 `checksums.txt` 后解压到用户目录，把程序目录加入 PATH。Windows 可在解压目录直接运行 `.\jsa.exe version`，其他系统使用 `./jsa version`。无需 Python 或 Go。
 
@@ -12,15 +20,15 @@
 
 ```powershell
 $env:JSA_RELEASE_DIR = (Resolve-Path .\dist).Path
-pwsh -File .\scripts\install.ps1 -Version 1.0.0-beta.1
+pwsh -File .\scripts\install.ps1 -Version 1.0.0
 ```
 
 ```sh
 export JSA_RELEASE_DIR="$PWD/dist"
-sh scripts/install.sh 1.0.0-beta.1
+sh scripts/install.sh 1.0.0
 ```
 
-已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/jumpserver-agent-cli-1.0.0-beta.1.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
+已设好上述环境变量且有 Node.js 20+ 的用户，也可运行 `npm install -g ./dist/bovinphang-jumpserver-agent-cli-1.0.0.tgz`。npm 和脚本使用同一批原生程序。升级前停止后台并备份自己的配置。
 
 ## 第一次连接
 

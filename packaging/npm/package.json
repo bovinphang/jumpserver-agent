@@ -1,6 +1,6 @@
 {
-  "name": "jumpserver-agent-cli",
-  "version": "1.0.0-beta.1",
+  "name": "@bovinphang/jumpserver-agent-cli",
+  "version": "1.0.0",
   "bin": {
     "jsa": "run.js"
   },
@@ -16,5 +16,9 @@
     "checksums.txt"
   ],
   "repository": "github:bovinphang/jumpserver-agent-cli",
-  "private": true
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "description": "JumpServer Agent CLI for authorized asset inspection"
 }

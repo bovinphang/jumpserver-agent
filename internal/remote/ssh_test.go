@@ -13,14 +13,14 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 func TestSSH(t *testing.T) {
-	_, key, _ := ed25519.GenerateKey(rand.Reader)
-	signer, _ := ssh.NewSignerFromKey(key)
+	_, privateKey, _ := ed25519.GenerateKey(rand.Reader)
+	signer, _ := ssh.NewSignerFromKey(privateKey)
 	cfg := &ssh.ServerConfig{PasswordCallback: func(m ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
 		if m.User() != "test@root@10.0.0.1" || string(pw) != "test" {
 			return nil, denied
@@ -82,8 +82,38 @@ func TestSSH(t *testing.T) {
 	if err := c.Connect(ctx, a, "test"); err == nil {
 		t.Fatal("未校验网关")
 	}
-	if err := os.WriteFile(file, []byte(knownhosts.Line([]string{listener.Addr().String()}, signer.PublicKey())+"\n"), 0600); err != nil {
+	key, err := c.cfg.ProbeHost(ctx, file, 5*time.Second)
+	if err != nil || key == nil || ssh.FingerprintSHA256(key) != ssh.FingerprintSHA256(signer.PublicKey()) {
+		t.Fatal("探测失败", err)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("确认前写入文件")
+	}
+	if err := c.cfg.SaveHost(file, key); err != nil {
 		t.Fatal(err)
+	}
+	if ok, _ := c.cfg.HostStatus(file); !ok {
+		t.Fatal("未匹配网关")
+	}
+	other := c.cfg
+	other.Port++
+	if ok, _ := other.HostStatus(file); ok {
+		t.Fatal("端口错误")
+	}
+	if k, e := c.cfg.ProbeHost(ctx, file, 5*time.Second); k != nil || e != nil {
+		t.Fatal("重复确认", e)
+	}
+	before, _ := os.ReadFile(file)
+	pub, _, _ := ed25519.GenerateKey(rand.Reader)
+	changed, _ := ssh.NewPublicKey(pub)
+	if err := c.cfg.SaveHost(file, changed); err != changedHost {
+		t.Fatal("未拦截冲突", err)
+	}
+	if err := c.cfg.SaveHost(file, key); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := os.ReadFile(file); string(before) != string(after) {
+		t.Fatal("重复写入")
 	}
 	if err := c.Connect(ctx, a, "test"); err != nil {
 		t.Fatal(err)

@@ -21,7 +21,7 @@ import (
 )
 
 var safeID = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
-var apiFailure = &failure{"INTERNAL_ERROR", "JumpServer API 响应异常，请检查服务地址及版本"}
+var apiFailure = &failure{"API_RESPONSE_ERROR", "JumpServer API 响应异常，请检查服务地址及版本"}
 
 func (c *Client) scope() string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{c.cfg.URL, c.cfg.Username, c.cfg.OrgID, c.cfg.Auth}, "\x00"))))
@@ -165,7 +165,7 @@ func (c *Client) request(ctx context.Context, hc *http.Client, auth credential, 
 		if errors.Is(err, context.DeadlineExceeded) {
 			return context.DeadlineExceeded
 		}
-		return apiFailure
+		return connectionError(err)
 	}
 	defer res.Body.Close()
 	const limit = 8 << 20
@@ -186,6 +186,8 @@ func (c *Client) request(ctx context.Context, hc *http.Client, auth credential, 
 		}
 	}
 	switch res.StatusCode {
+	case http.StatusTooManyRequests:
+		return &failure{"API_RATE_LIMITED", "JumpServer API 请求频率超限（HTTP 429），请稍后重试"}
 	case 401:
 		return expired
 	case 403:
@@ -195,10 +197,10 @@ func (c *Client) request(ctx context.Context, hc *http.Client, auth credential, 
 		if auth.Secret == "" {
 			return expired
 		}
-		return apiFailure
+		return &failure{"API_RESPONSE_ERROR", fmt.Sprintf("JumpServer API 返回 HTTP %d，请核对服务版本和请求参数", res.StatusCode)}
 	}
 	if result != nil && json.Unmarshal(raw, result) != nil {
-		return apiFailure
+		return &failure{"API_RESPONSE_ERROR", "JumpServer API 响应格式不兼容"}
 	}
 	return nil
 }

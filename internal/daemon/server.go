@@ -360,15 +360,9 @@ func (s *server) run(j *job) Result {
 		return deny()
 	}
 	if a.Auth == "api" {
-		assets, e := s.client.Assets(ctx)
+		allowed, e := s.client.Authorized(ctx, a)
 		if e != nil {
 			return failure(e)
-		}
-		allowed := false
-		for _, x := range assets {
-			if x.ID == a.ID && x.Address == a.Address && x.Account == a.Account {
-				allowed = true
-			}
 		}
 		if !allowed {
 			s.client.Disconnect(a.ID)

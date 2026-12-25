@@ -46,6 +46,9 @@ func (a *app) operations(root *cobra.Command) {
 	a.add(t, "list", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.call(daemon.Request{Op: "tasks"}) })
 	for name, op := range map[string]string{"status": "tasks", "cancel": "cancel", "resume": "resume", "logs": "logs"} {
 		a.add(t, name+" <任务ID>", cobra.ExactArgs(1), func(_ *cobra.Command, x []string) daemon.Result {
+			if strings.TrimSpace(x[0]) == "" {
+				return daemon.Fail("INVALID_CONFIG", "任务 ID 不能为空")
+			}
 			r := a.call(daemon.Request{Op: op, ID: x[0]})
 			if op == "resume" && a.interactive {
 				if data, ok := r.Data.(map[string]any); ok && (data["state"] == "pending_mfa" || data["state"] == "pending_confirmation") {
@@ -64,6 +67,9 @@ func (a *app) operations(root *cobra.Command) {
 			n++
 		}
 		a.add(p, use, cobra.ExactArgs(n), func(_ *cobra.Command, x []string) daemon.Result {
+			if op == "set" && x[1] != "readonly" && x[1] != "confirm" && x[1] != "full" {
+				return daemon.Fail("INVALID_CONFIG", "无效权限")
+			}
 			mode := ""
 			id, scope := x[0], ""
 			if op != "get" {
@@ -74,9 +80,7 @@ func (a *app) operations(root *cobra.Command) {
 				if op == "set" {
 					mode = x[1]
 				}
-				if mode != "readonly" && mode != "confirm" && mode != "full" {
-					return daemon.Fail("INVALID_CONFIG", "无效权限")
-				}
+
 				inv, e := a.cfg.Inventory()
 				if e != nil {
 					return daemon.Fail("INVALID_CONFIG", "请检查资产文件")
@@ -99,8 +103,8 @@ func (a *app) operations(root *cobra.Command) {
 	ins := group("inspect", "预设只读巡检")
 	for _, kind := range append(append([]string{}, inspect.Kinds...), "all") {
 		var service string
-		c := a.add(ins, kind+" <资产> [其他资产...]", cobra.MinimumNArgs(1), func(_ *cobra.Command, x []string) daemon.Result {
-			if kind == "service" || service != "" {
+		c := a.add(ins, kind+" <资产> [其他资产...]", cobra.MinimumNArgs(1), func(cmd *cobra.Command, x []string) daemon.Result {
+			if kind == "service" || cmd.Flags().Changed("service") {
 				if _, e := inspect.Query("service", service); e != nil {
 					return daemon.Fail("INVALID_CONFIG", e.Error())
 				}
@@ -167,6 +171,9 @@ func (a *app) operations(root *cobra.Command) {
 				return daemon.Fail("INVALID_CONFIG", "脚本不可读或过大")
 			}
 			script = string(b)
+		}
+		if strings.TrimSpace(script) == "" && (path != "" || script != "") {
+			return daemon.Fail("INVALID_CONFIG", "脚本内容不能为空")
 		}
 		if script != "" {
 			command = "bash -c " + shellQuote(script)

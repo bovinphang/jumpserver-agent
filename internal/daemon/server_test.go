@@ -153,3 +153,10 @@ func TestQueueTimeout(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+func TestCancelRunningTask(t *testing.T) {
+	s, j := fixture(t)
+	if r := s.handle(Request{Op: "cancel", ID: j.id}); !r.OK || j.ctx.Err() != context.Canceled {
+		t.Fatal(r)
+	}
+}

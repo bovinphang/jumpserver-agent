@@ -19,7 +19,9 @@ import (
 func (a *app) inventory(root *cobra.Command) {
 	auth := &cobra.Command{Use: "auth", Short: "管理 JumpServer API 身份"}
 	assets := &cobra.Command{Use: "assets", Short: "管理本地资产登记"}
-	root.AddCommand(auth, assets)
+	gateway := &cobra.Command{Use: "ssh", Short: "管理 SSH 网关信任"}
+	root.AddCommand(auth, assets, gateway)
+	a.add(gateway, "trust", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.trustHost(a.cfg) }).Short = "核实并保存 SSH 网关主机公钥"
 	a.add(auth, "login", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.login() })
 	a.add(auth, "logout", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result {
 		if !a.interactive {
@@ -199,8 +201,14 @@ func (a *app) initialize(c *cobra.Command, _ []string) daemon.Result {
 	line, _ := f.GetString("ssh")
 	flow := ""
 	wizard := !f.Changed("gateway") && !f.Changed("ssh")
+	if wizard && (f.Changed("id") || f.Changed("account") || f.Changed("name") || f.Changed("address") || f.Changed("ssh-auth")) {
+		return daemon.Fail("INVALID_CONFIG", "指定资产参数时请提供 --gateway 或 --ssh")
+	}
+	if f.Changed("ssh-auth") && line == "" && v.ID == "" && v.Name == "" && v.Address == "" && v.Account == "" {
+		return daemon.Fail("INVALID_CONFIG", "--ssh-auth 需要指定资产")
+	}
 	ask := func(fields ...huh.Field) bool {
-		return a.interactive && huh.NewForm(huh.NewGroup(fields...)).WithInput(os.Stdin).WithOutput(a.err).RunWithContext(a.ctx) == nil
+		return a.interactive && huh.NewForm(huh.NewGroup(fields...)).WithAccessible(a.noColor || os.Getenv("TERM") == "dumb").WithInput(os.Stdin).WithOutput(a.err).RunWithContext(a.ctx) == nil
 	}
 	input := func(label string, p *string) *huh.Input { return huh.NewInput().Title(label).Value(p) }
 	cancelled := daemon.Fail("INVALID_CONFIG", "已取消初始化")
@@ -227,7 +235,7 @@ func (a *app) initialize(c *cobra.Command, _ []string) daemon.Result {
 	}
 	if wizard {
 		port := fmt.Sprint(s.Port)
-		if !ask(input("网关主机名", &s.Gateway), input("网关端口", &port), input("JumpServer 用户名", &s.Username), input("经管理员核实的 known_hosts 文件", &cfg.SSH.Known)) {
+		if !ask(input("网关主机名", &s.Gateway), input("网关端口", &port), input("JumpServer 用户名", &s.Username), input("known_hosts 文件（可在保存后核实公钥）", &cfg.SSH.Known)) {
 			return cancelled
 		}
 		s.Port, _ = strconv.Atoi(port)
@@ -242,6 +250,23 @@ func (a *app) initialize(c *cobra.Command, _ []string) daemon.Result {
 	}
 	if s.Gateway == "" || strings.ContainsAny(s.Gateway, " /@\r\n\t") || (s.Auth != "access_key" && s.Auth != "password" && s.Auth != "token") {
 		return daemon.Fail("INVALID_CONFIG", "请核实网关及 API 认证方式")
+	}
+	if s.URL != a.cfg.Server.URL {
+		s.TLSSHA256 = ""
+	}
+	if flow == "api" {
+		pin, err := remote.CheckCertificate(a.ctx, *s, cfg.SSH.Connect)
+		if err != nil {
+			return daemon.Fail(remote.Code(err), err.Error())
+		}
+		if pin != "" {
+			var trust bool
+			detail := fmt.Sprintf("服务 %q 无法通过系统证书验证。\nSHA-256\n%s\n请通过独立渠道向管理员核对完整指纹。无法核实时请选择取消。", s.URL, pin)
+			if !ask(huh.NewConfirm().Title(detail+"\n已核实指纹并信任此地址的证书？").Affirmative("已核实并信任").Negative("取消").Value(&trust)) || !trust {
+				return cancelled
+			}
+			s.TLSSHA256 = pin
+		}
 	}
 	inv, e := cfg.Inventory()
 	if e != nil {
@@ -293,6 +318,13 @@ func (a *app) initialize(c *cobra.Command, _ []string) daemon.Result {
 		}
 	}
 	a.cfg = cfg
+	if wizard {
+		if result := a.trustHost(cfg); !result.OK {
+			fmt.Fprintln(a.err, "SSH 信任检查未完成：", result.Message)
+		} else {
+			fmt.Fprintln(a.err, result.Data)
+		}
+	}
 	if r := a.call(daemon.Request{Op: "stop"}); !r.OK {
 		return r
 	}

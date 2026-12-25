@@ -50,21 +50,7 @@ func (c *Client) Assets(ctx context.Context) ([]Asset, error) {
 				}
 				n = detail
 			}
-			sshOK := n.Protocols == nil
-			for _, p := range n.Protocols {
-				if p.Name == "ssh" {
-					sshOK = true
-				}
-			}
-			if !sshOK {
-				continue
-			}
-			for _, account := range n.Accounts {
-				if account.Username == "" || strings.HasPrefix(account.Username, "@") || account.Name == "" {
-					continue
-				}
-				out = append(out, Asset{ID: n.ID + ":" + account.Name, Name: n.Name, Address: n.Address, Account: account.Username, Route: account.Name, Auth: "api"})
-			}
+			out = append(out, n.sshAssets()...)
 		}
 		offset += len(page.Results)
 		if page.Next == "" && offset >= page.Count {
@@ -76,18 +62,79 @@ func (c *Client) Assets(ctx context.Context) ([]Asset, error) {
 	}
 }
 
+func (n node) sshAssets() []Asset {
+	var out []Asset
+	sshOK := n.Protocols == nil
+	for _, p := range n.Protocols {
+		if p.Name == "ssh" {
+			sshOK = true
+		}
+	}
+	if !sshOK {
+		return nil
+	}
+	for _, account := range n.Accounts {
+		if account.Username == "" || strings.HasPrefix(account.Username, "@") || account.Name == "" {
+			continue
+		}
+		route := account.Alias
+		if route == "" {
+			route = account.Name
+		}
+		out = append(out, Asset{ID: n.ID + ":" + account.Name, Name: n.Name, Address: n.Address, Account: account.Username, Route: route, Auth: "api"})
+	}
+	return out
+}
+
+// Check current permissions for this asset without paginating the entire inventory.
+func (c *Client) Authorized(ctx context.Context, a Asset) (bool, error) {
+	id, _, ok := strings.Cut(a.ID, ":")
+	if !ok || !safeID.MatchString(id) {
+		return false, invalid
+	}
+	var detail node
+	if err := c.call(ctx, "perms/users/self/assets/"+id+"/", nil, &detail); err != nil {
+		return false, err
+	}
+	if detail.ID != id {
+		return false, apiFailure
+	}
+	for _, x := range detail.sshAssets() {
+		if x.ID == a.ID && x.Address == a.Address && x.Account == a.Account {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 type ticket struct {
 	Check struct{ Method, URL string } `json:"check_ticket_api"`
 }
 
 func (c *Client) token(ctx context.Context, a Asset) (string, string, error) {
-	id, _, _ := strings.Cut(a.ID, ":")
+	id, name, _ := strings.Cut(a.ID, ":")
 	if !safeID.MatchString(id) {
 		return "", "", invalid
 	}
 	account := a.Route
 	if account == "" {
 		account = a.Account
+	}
+	// Older inventories stored the display name instead of the API alias.
+	if name != "" && account == name {
+		var detail node
+		if err := c.call(ctx, "perms/users/self/assets/"+id+"/", nil, &detail); err != nil {
+			return "", "", err
+		}
+		if detail.ID != id {
+			return "", "", apiFailure
+		}
+		for _, candidate := range detail.Accounts {
+			if candidate.Name == name && candidate.Username == a.Account && candidate.Alias != "" {
+				account = candidate.Alias
+				break
+			}
+		}
 	}
 	data := map[string]string{"asset": id, "account": account, "protocol": "ssh", "connect_method": "ssh"}
 	var reply struct {

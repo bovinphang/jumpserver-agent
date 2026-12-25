@@ -2,6 +2,7 @@ package remote
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/zalando/go-keyring"
 	"net/http"
@@ -44,8 +45,14 @@ func TestLoginAssetsAndTicket(t *testing.T) {
 					fmt.Fprint(w, `{"username":"test"}`)
 				case "/api/v1/perms/users/self/assets/":
 					offset := r.URL.Query().Get("offset")
-					fmt.Fprintf(w, `{"count":2,"results":[{"id":"node%s","name":"linux","address":"10.0.0.1","permed_accounts":[{"name":"admin","username":"root"}]}]}`, offset)
+					fmt.Fprintf(w, `{"count":2,"results":[{"id":"node%s","name":"linux","address":"10.0.0.1","permed_accounts":[{"name":"admin","username":"root","alias":"account-alias"}]}]}`, offset)
+				case "/api/v1/perms/users/self/assets/node0/":
+					fmt.Fprint(w, `{"id":"node0","address":"10.0.0.1","permed_accounts":[{"name":"admin","username":"root","alias":"account-alias"}]}`)
 				case "/api/v1/authentication/connection-token/":
+					var body map[string]string
+					if json.NewDecoder(r.Body).Decode(&body) != nil || body["account"] != "account-alias" || body["asset"] != "node0" {
+						t.Error("连接账号或资产不匹配")
+					}
 					fmt.Fprint(w, `{"id":"abc","value":"temporary","is_active":false,"from_ticket":"ticket","from_ticket_info":{"check_ticket_api":{"method":"GET","url":"/api/v1/tickets/tickets/ticket/"}}}`)
 				case "/api/v1/tickets/tickets/ticket/":
 					fmt.Fprint(w, `{"state":{"value":"approved"}}`)
@@ -71,6 +78,19 @@ func TestLoginAssetsAndTicket(t *testing.T) {
 			}
 			user, pw, err := c.token(ctx, list[0])
 			if err != nil || user != "JMS-abc" || pw != "temporary" {
+				t.Fatal(err)
+			}
+			if ok, e := c.Authorized(ctx, list[0]); !ok || e != nil {
+				t.Fatal("授权核验失败", e)
+			}
+			changed := list[0]
+			changed.Account = "someone-else"
+			if ok, e := c.Authorized(ctx, changed); ok || e != nil {
+				t.Fatal("账号不匹配", e)
+			}
+			legacy := list[0]
+			legacy.Route = "admin"
+			if _, _, err := c.token(ctx, legacy); err != nil {
 				t.Fatal(err)
 			}
 			if err := c.Logout(); err != nil || c.LoggedIn() {
@@ -124,5 +144,16 @@ func TestRejectAndIsolate(t *testing.T) {
 	}
 	if err := c.call(ctx, "redirect/", nil, nil); err == nil {
 		t.Fatal("跟随重定向")
+	}
+}
+
+func TestRateLimited(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTooManyRequests) }))
+	defer srv.Close()
+	c := New(Config{URL: srv.URL}, "", 0)
+	c.http.Transport = srv.Client().Transport
+	c.auth = credential{Secret: "fixture"}
+	if _, e := c.Authorized(t.Context(), Asset{ID: "a:b"}); Code(e) != "API_RATE_LIMITED" {
+		t.Fatal(e)
 	}
 }

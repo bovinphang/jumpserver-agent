@@ -17,7 +17,7 @@ func (a *app) registerUpdate(root *cobra.Command) {
 	var check, force, syncOnly bool
 	var layout string
 	c := a.add(root, "update", cobra.NoArgs, func(c *cobra.Command, _ []string) daemon.Result {
-		if layout != "" && layout != "separate" && layout != "suite" || check && c.Flags().Changed("skills-layout") {
+		if c.Flags().Changed("skills-layout") && layout != "separate" && layout != "suite" || check && c.Flags().Changed("skills-layout") {
 			return daemon.Fail("INVALID_CONFIG", "--skills-layout 仅支持 separate 或 suite，不能与 --check 共用")
 		}
 		home, e := os.UserHomeDir()
@@ -77,4 +77,5 @@ func (a *app) registerUpdate(root *cobra.Command) {
 	c.Flags().StringVar(&layout, "skills-layout", "", "技能布局 separate 或 suite，默认沿用现有布局")
 	c.Flags().BoolVar(&syncOnly, "sync-only", false, "仅同步内嵌技能")
 	_ = c.Flags().MarkHidden("sync-only")
+	c.MarkFlagsMutuallyExclusive("check", "force")
 }

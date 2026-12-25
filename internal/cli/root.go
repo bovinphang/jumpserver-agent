@@ -18,13 +18,14 @@ import (
 )
 
 type app struct {
-	ctx                                                      context.Context
-	cfg                                                      config.Config
-	result                                                   daemon.Result
-	interactive, agent, json, verbose, quiet, nonInteractive bool
-	path, version                                            string
-	timeout                                                  time.Duration
-	err                                                      io.Writer
+	cancel                                                            context.CancelFunc
+	ctx                                                               context.Context
+	cfg                                                               config.Config
+	result                                                            daemon.Result
+	interactive, agent, json, verbose, quiet, nonInteractive, noColor bool
+	path, version                                                     string
+	timeout                                                           time.Duration
+	err                                                               io.Writer
 }
 
 func (a *app) add(parent *cobra.Command, use string, args cobra.PositionalArgs, fn func(*cobra.Command, []string) daemon.Result) *cobra.Command {
@@ -48,7 +49,7 @@ func (a *app) root() *cobra.Command {
 	f.BoolVar(&a.verbose, "verbose", false, "显示诊断")
 	f.BoolVar(&a.quiet, "quiet", false, "精简输出")
 	f.BoolVar(&a.nonInteractive, "non-interactive", a.agent, "禁止终端交互")
-	f.Bool("no-color", false, "纯文本输出")
+	f.BoolVar(&a.noColor, "no-color", false, "纯文本输出")
 	f.DurationVar(&a.timeout, "timeout", 0, "本次调用的等待上限")
 	r.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
 		if a.timeout < 0 {
@@ -56,6 +57,10 @@ func (a *app) root() *cobra.Command {
 		}
 		a.interactive = !a.agent && !a.nonInteractive && !a.json && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd()))
 		var e error
+		if a.timeout > 0 {
+			a.ctx, a.cancel = context.WithTimeout(a.ctx, a.timeout)
+			cmd.SetContext(a.ctx)
+		}
 		if cmd.CommandPath() == "jsa update" {
 			return nil
 		}
@@ -81,7 +86,7 @@ func (a *app) root() *cobra.Command {
 			if c.Hidden {
 				return
 			}
-			if c.Runnable() {
+			if c.Runnable() && !c.HasSubCommands() {
 				list = append(list, c.UseLine())
 			}
 			for _, s := range c.Commands() {
@@ -93,7 +98,6 @@ func (a *app) root() *cobra.Command {
 	}).Short = "列出可用命令"
 	var checkStorage bool
 	doctor := a.add(r, "doctor", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result {
-		_, ke := os.Stat(a.cfg.Hosts())
 		_, ce := os.Stat(a.cfg.Path)
 		_, ve := a.cfg.Inventory()
 		if checkStorage {
@@ -102,7 +106,12 @@ func (a *app) root() *cobra.Command {
 			}
 			return daemon.Success("compatible")
 		}
-		return daemon.Success(map[string]any{"version": a.version, "configured": ce == nil, "gateway": a.cfg.Server.Gateway != "", "known_hosts": ke == nil, "inventory_valid": ve == nil, "daemon": a.call(daemon.Request{Op: "status"}).Data})
+		status := a.call(daemon.Request{Op: "status"})
+		if !status.OK {
+			return status
+		}
+		matched, detail := a.cfg.Server.HostStatus(a.cfg.Hosts())
+		return daemon.Success(map[string]any{"version": a.version, "configured": ce == nil, "gateway": a.cfg.Server.Gateway != "", "known_hosts": matched, "known_hosts_path": a.cfg.Hosts(), "known_hosts_detail": detail, "inventory_valid": ve == nil, "daemon": status.Data})
 	})
 	doctor.Short = "检查本地配置与运行环境"
 	doctor.Flags().BoolVar(&checkStorage, "check-storage", false, "只检查用户数据兼容性")
@@ -124,19 +133,56 @@ func (a *app) execute(args []string) (daemon.Result, string) {
 	root.SetOut(&out)
 	root.SetErr(a.err)
 	root.SetArgs(args)
+	// Cobra captures the output writer when creating shell completion commands.
+	root.InitDefaultCompletionCmd()
+	root.InitDefaultHelpCmd()
+	help, _, _ := root.Find([]string{"help"})
+	help.Args = func(cmd *cobra.Command, args []string) error {
+		_, rest, err := cmd.Root().Find(args)
+		if err != nil {
+			return err
+		}
+		if len(rest) > 0 {
+			return fmt.Errorf("未知帮助主题 %q", strings.Join(args, " "))
+		}
+		return nil
+	}
+	for _, group := range root.Commands() {
+		if group.HasSubCommands() && !group.Runnable() {
+			group.Args = cobra.NoArgs
+			group.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+		}
+	}
+
 	cmd, e := root.ExecuteContextC(a.ctx)
-	if cmd != nil && cmd.CommandPath() == "jsa mcp serve" {
+	if a.cancel != nil {
+		a.cancel()
+	}
+	if e == nil && out.Len() == 0 && cmd != nil && cmd.CommandPath() == "jsa mcp serve" {
 		a.json = false
+		return daemon.Success(nil), ""
 	}
 	if e != nil {
+		// Cobra can reject unknown commands before binding persistent flags.
+		if !root.PersistentFlags().Changed("json") {
+			for _, arg := range args {
+				if arg == "--" {
+					break
+				}
+				if arg == "--json" || arg == "--json=true" {
+					a.json = true
+				}
+				if arg == "--json=false" {
+					a.json = false
+				}
+			}
+		}
 		return daemon.Fail("INVALID_CONFIG", clean(e.Error())), ""
 	}
 	if a.result.Status != "" {
 		return a.result, ""
 	}
-	if cmd != nil && cmd.CommandPath() == "jsa mcp serve" {
-		return daemon.Success(nil), ""
-	}
+
 	var obj any
 	if json.Unmarshal(out.Bytes(), &obj) == nil {
 		return daemon.Success(obj), ""
@@ -194,13 +240,7 @@ func render(out io.Writer, data any, quiet bool) {
 func (a *app) call(q daemon.Request) daemon.Result {
 	q.Interactive = a.interactive
 	q.Browser = a.agent
-	ctx := a.ctx
-	if a.timeout > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, a.timeout)
-		defer cancel()
-	}
-	r := daemon.Call(ctx, a.cfg, q)
+	r := daemon.Call(a.ctx, a.cfg, q)
 	if r.Status == "pending" && a.interactive && r.Code != "APPROVAL_PENDING" {
 		return a.verify(fmt.Sprint(r.Meta["task_id"]))
 	}

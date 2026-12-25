@@ -39,6 +39,11 @@ func TestVerifiedDisk(t *testing.T) {
 	if e = (config.Inventory{Version: 1, Assets: []remote.Asset{asset}}).Save(c.File("assets.yaml")); e != nil {
 		t.Fatal(e)
 	}
+	saved, err := c.Inventory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset = saved.Assets[0]
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(key)
 	if e = os.WriteFile(c.Hosts(), []byte(knownhosts.Line([]string{l.Addr().String()}, signer.PublicKey())+"\n"), 0600); e != nil {
@@ -72,6 +77,9 @@ func TestVerifiedDisk(t *testing.T) {
 				return
 			}
 			r.Reply(true, nil)
+			if strings.Contains(string(r.Payload), "fixture-command") {
+				fmt.Fprint(stream, "fixture-output")
+			}
 			if strings.Contains(string(r.Payload), "df -Pk") {
 				fmt.Fprintln(stream, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 100 62 38 62% /")
 			}
@@ -107,6 +115,18 @@ func TestVerifiedDisk(t *testing.T) {
 			t.Fatal(e)
 		}
 		if v[0].State == "completed" && strings.Contains(string(v[0].Result), `"usage_percent":62`) {
+			for _, mode := range []string{"full", "readonly"} {
+				if r := s.handle(Request{Op: "policy", Mode: mode, Interactive: true, ExpectedScope: s.scope(asset), Asset: asset.ID}); !r.OK {
+					t.Fatal(r)
+				}
+				r := s.handle(Request{Op: "exec", Asset: asset.ID, Command: "fixture-command"})
+				if mode == "full" && (!r.OK || r.Data != "fixture-output") || mode == "readonly" && r.Exit() != 4 {
+					t.Fatal(mode, r)
+				}
+			}
+			if r := s.handle(Request{Op: "disconnect", Asset: asset.ID}); !r.OK || len(s.client.Sessions()) != 0 {
+				t.Fatal(r)
+			}
 			return
 		}
 		time.Sleep(20 * time.Millisecond)

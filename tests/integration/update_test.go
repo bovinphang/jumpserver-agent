@@ -114,9 +114,14 @@ func init(){client.Transport=localRelease{}}
 	suite := filepath.Join(dir, ".agents", "skills", "jsa-suite", "SKILL.md")
 	f, e := os.Open(suite)
 	must(e)
-	defer f.Close()
+
 	if n, e := io.Copy(io.Discard, f); e != nil || n == 0 {
 		t.Fatal(n, e)
 	}
+	must(f.Close())
 	run(true, "update", "--json")
+	run(true, "update", "--force", "--skills-layout", "separate", "--json")
+	if run(true, "version") != "jsa 1.1.0" {
+		t.Fatal("强制更新版本不符")
+	}
 }

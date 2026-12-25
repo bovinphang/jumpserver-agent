@@ -65,7 +65,11 @@ func (r Result) Exit() int {
 	return 1
 }
 func endpoint(c config.Config) string { return c.File("runtime/jsa.sock") }
-func start(c config.Config) (net.Conn, error) {
+func waitExpired(ctx context.Context) bool {
+	deadline, ok := ctx.Deadline()
+	return ctx.Err() != nil || ok && !time.Now().Before(deadline)
+}
+func start(ctx context.Context, c config.Config) (net.Conn, error) {
 	exe, e := os.Executable()
 	if e != nil {
 		return nil, e
@@ -77,7 +81,11 @@ func start(c config.Config) (net.Conn, error) {
 	}
 	cmd.Process.Release()
 	for i := 0; i < 60; i++ {
-		time.Sleep(50 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
 		if conn, e := dial(endpoint(c)); e == nil {
 			return conn, nil
 		}
@@ -85,13 +93,22 @@ func start(c config.Config) (net.Conn, error) {
 	return nil, errors.New("后台进程未就绪，请检查目录权限及配置")
 }
 func Call(ctx context.Context, c config.Config, q Request) Result {
+	if waitExpired(ctx) {
+		return Fail("TASK_TIMEOUT", "等待超时，未提交请求")
+	}
 	conn, e := dial(endpoint(c))
 	if e != nil {
+		if waitExpired(ctx) {
+			return Fail("TASK_TIMEOUT", "等待超时，未提交请求")
+		}
 		if q.Op == "stop" || q.Op == "status" {
 			return Success(map[string]bool{"running": false})
 		}
-		conn, e = start(c)
+		conn, e = start(ctx, c)
 		if e != nil {
+			if waitExpired(ctx) {
+				return Fail("TASK_TIMEOUT", "等待后台启动超时，请检查 jsa daemon status")
+			}
 			return Fail("INTERNAL_ERROR", e.Error())
 		}
 	}
@@ -103,7 +120,7 @@ func Call(ctx context.Context, c config.Config, q Request) Result {
 	defer stop()
 	var r Result
 	if json.NewEncoder(conn).Encode(envelope{q, owner(c)}) != nil || json.NewDecoder(io.LimitReader(conn, 16<<20)).Decode(&r) != nil {
-		if ctx.Err() != nil {
+		if waitExpired(ctx) {
 			return Fail("TASK_TIMEOUT", "等待超时，后台任务可能仍在运行，请用 jsa tasks list 核实")
 		}
 		return Fail("INTERNAL_ERROR", "后台通信中断，请核实原任务，勿重复提交")

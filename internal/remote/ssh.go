@@ -21,7 +21,7 @@ import (
 
 var (
 	connection = &failure{"SSH_CONNECT_FAILED", "无法连接 SSH 网关，请核实公钥、认证方式与资产权限"}
-	trust      = &failure{"SSH_CONNECT_FAILED", "请向管理员核实网关公钥并更新 known_hosts"}
+	trust      = &failure{"SSH_CONNECT_FAILED", "无法读取或验证 known_hosts，请检查路径、权限和格式"}
 	identity   = &failure{"SSH_CONNECT_FAILED", "目标 IP 或账号校验失败，已停止执行"}
 )
 
@@ -109,8 +109,9 @@ func (c *Client) dial(ctx context.Context, a Asset, secret string) (*ssh.Client,
 			return nil, challengeErr
 		}
 		var keyErr *knownhosts.KeyError
-		if errors.As(err, &keyErr) {
-			return nil, trust
+		var revoked *knownhosts.RevokedError
+		if errors.As(err, &keyErr) || errors.As(err, &revoked) {
+			return nil, hostError(err)
 		}
 		return nil, connection
 	}
@@ -156,6 +157,9 @@ func ReuseOnly(ctx context.Context) context.Context {
 
 func (c *Client) acquire(ctx context.Context, a Asset, secret string) (*session, error) {
 	hosts, err := os.ReadFile(c.hosts)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, missingHost
+	}
 	if err != nil {
 		return nil, trust
 	}

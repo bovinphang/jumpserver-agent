@@ -11,12 +11,13 @@ import (
 )
 
 type Config struct {
-	URL      string `json:"url" yaml:"url"`
-	Username string `json:"username" yaml:"username"`
-	Gateway  string `json:"gateway" yaml:"gateway"`
-	Port     int    `json:"port" yaml:"port"`
-	Auth     string `json:"auth" yaml:"auth"`
-	OrgID    string `json:"org_id" yaml:"org_id"`
+	TLSSHA256 string `json:"tls_sha256,omitempty" yaml:"tls_sha256,omitempty"`
+	URL       string `json:"url" yaml:"url"`
+	Username  string `json:"username" yaml:"username"`
+	Gateway   string `json:"gateway" yaml:"gateway"`
+	Port      int    `json:"port" yaml:"port"`
+	Auth      string `json:"auth" yaml:"auth"`
+	OrgID     string `json:"org_id" yaml:"org_id"`
 }
 
 type Asset struct {
@@ -56,7 +57,7 @@ func New(c Config, knownHosts string, idle time.Duration) *Client {
 	if idle <= 0 {
 		idle = 10 * time.Minute
 	}
-	return &Client{cfg: c, hosts: knownHosts, idle: idle, http: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, pool: map[string]*session{}}
+	return &Client{cfg: c, hosts: knownHosts, idle: idle, http: &http.Client{Transport: apiTransport(c.TLSSHA256), Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, pool: map[string]*session{}}
 }
 
 type failure struct{ code, msg string }

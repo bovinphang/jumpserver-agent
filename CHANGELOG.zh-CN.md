@@ -7,6 +7,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.0] - 2026-12-25
+
+- 新增 `jsa ssh trust`。初始化可在核实指纹后保存 SSH 主机公钥和 HTTPS 证书指纹，`doctor` 可检查网关记录。
+- 单账号资产支持直接使用 UUID。修复连接账号别名、连续巡检限流、参数校验、帮助和超时处理。
+- 二进制未签名及公证。请使用 `checksums.txt` 校验独立下载的归档。
+
 ## [1.1.0] - 2026-12-25
 
 - 新增 `jsa update`，支持独立程序及 npm、pnpm 全局安装升级。使用 `--check --json` 只读检查版本。

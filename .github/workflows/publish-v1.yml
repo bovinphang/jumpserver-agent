@@ -40,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release create $GITHUB_REF_NAME --verify-tag --draft --title "JumpServer Agent CLI $GITHUB_REF_NAME" --notes '支持 Windows、macOS、Linux 的 x64 和 ARM64。本版未签名及公证，请核对 checksums.txt 中的 SHA-256。npm 安装命令为 npm install -g @bovinphang/jumpserver-agent-cli。' dist/*.zip dist/*.tar.gz dist/*.tgz dist/checksums.txt
+          gh release create $GITHUB_REF_NAME --verify-tag --draft --title "JumpServer Agent CLI $GITHUB_REF_NAME" --notes '新增 jsa update，支持更新 CLI 和已安装的 Skills、检查版本、切换布局与备份本地修改。旧版用户请先通过原安装渠道升级至 1.1.0。支持 Windows、macOS、Linux 的 x64 和 ARM64。本版未签名及公证，请核对 checksums.txt 中的 SHA-256。npm 安装命令为 npm install -g @bovinphang/jumpserver-agent-cli。' dist/*.zip dist/*.tar.gz dist/*.tgz dist/checksums.txt
           gh release download $GITHUB_REF_NAME -D draft
           (cd draft && sha256sum -c ../manifest)
           test "$(gh api repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME --jq .object.sha)" = "$SHA"

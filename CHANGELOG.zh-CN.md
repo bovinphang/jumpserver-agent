@@ -7,6 +7,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-12-25
+
+- 新增 `jsa update`，支持独立程序及 npm、pnpm 全局安装升级。使用 `--check --json` 只读检查版本。
+- 独立同步 Codex、Claude、Cursor 和 OpenClaw 的受管技能，支持 `--skills-layout separate|suite` 切换布局。默认保护本地修改，强制覆盖前自动备份。
+- 旧版用户请先通过原安装渠道升级。本版二进制未签名及公证，请用 `checksums.txt` 校验独立下载的归档。
+
 ## [1.0.3] - 2026-12-24
 
 - npm 按平台安装原生程序，移除安装时对 GitHub 的依赖。

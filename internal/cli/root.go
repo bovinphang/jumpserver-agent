@@ -56,6 +56,9 @@ func (a *app) root() *cobra.Command {
 		}
 		a.interactive = !a.agent && !a.nonInteractive && !a.json && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd()))
 		var e error
+		if cmd.CommandPath() == "jsa update" {
+			return nil
+		}
 		a.cfg, e = config.Load(a.path)
 		if cmd.Name() == "version" || cmd.Name() == "schema" {
 			return nil
@@ -69,6 +72,7 @@ func (a *app) root() *cobra.Command {
 		}
 		return nil
 	}
+	a.registerUpdate(r)
 	a.add(r, "version", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return daemon.Success("jsa " + a.version) }).Short = "显示版本"
 	a.add(r, "schema", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result {
 		var list []string

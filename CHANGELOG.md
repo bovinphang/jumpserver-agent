@@ -7,6 +7,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-25
+
+- Run `jsa update` to upgrade standalone binaries or global npm and pnpm installations. Use `--check --json` for a read-only version check.
+- Sync managed skills independently for Codex, Claude, Cursor and OpenClaw. Switch layouts with `--skills-layout separate|suite`. Modified files are protected by default and backed up before forced replacement.
+- Upgrade older versions through the original installation channel first. The release binaries are unsigned and not notarized. Verify standalone downloads against `checksums.txt`.
+
 ## [1.0.3] - 2026-12-24
 
 - Install native binaries from platform-specific npm packages without a GitHub download.

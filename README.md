@@ -94,6 +94,21 @@ jsa inspect disk production-01
 
 If the check requests verification, follow the [pending task workflow](#pending).
 
+### Update the CLI and skills
+
+The update command is available starting in 1.1.0. For earlier versions, first upgrade using the original installation method. For example, global npm users can run `npm install -g @bovinphang/jumpserver-agent-cli@latest`.
+
+```sh
+jsa update --check --json
+jsa update
+jsa update --skills-layout suite
+jsa update --skills-layout separate
+```
+
+Global npm and pnpm installs use their original package manager. Standalone binaries use stable GitHub releases with SHA-256 verification. Updates preserve each client's layout and sync only existing managed installations. Check mode is read-only and cannot be combined with a layout.
+
+Review conflicts before using `jsa update --force`. It reinstalls the latest version and backs up modified managed skills before replacing them. Partial failures return a nonzero exit code. Fix the reported issue and rerun the command to retry.
+
 <a id="agents"></a>
 ## Quick start for AI agents
 

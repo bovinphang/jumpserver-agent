@@ -7,18 +7,18 @@ npm 安装命令为 `npm install -g @bovinphang/jumpserver-agent-cli`。暂不�
 在可信的仓库检出目录中运行脚本。省略版本时选择 GitHub 最新稳定版，指定版本可带 v。脚本依赖 curl 和 tar，Windows 使用系统自带的 curl.exe、tar.exe，Linux 和 macOS 还需要 sha256sum 或 shasum。
 
 ```sh
-sh scripts/install.sh v1.0.3
+sh scripts/install.sh v1.1.0
 ```
 
 ```powershell
-pwsh -File scripts/install.ps1 -Version v1.0.3
+pwsh -File scripts/install.ps1 -Version v1.1.0
 ```
 
 默认写入 ~/.local/bin 或 %LOCALAPPDATA%\Programs\jsa，可通过 JSA_INSTALL_DIR 指定其他目录。将提示的目录加入 PATH 后运行 `jsa version` 和 `jsa doctor`。设置 JSA_RELEASE_DIR 为可信离线目录绝对路径时，脚本从该目录读取 checksums.txt 和归档。离线清单必须独立确认来源，脚本按清单选择版本，含预发布版本的目录请显式指定版本。
 
 直接部署时从同一版本获取 checksums.txt 和对应 jsa-版本-系统-架构 归档。系统为 windows、darwin、linux，架构为 amd64 或 arm64。用 Get-FileHash、sha256sum 或 shasum -a 256 核对 SHA-256，在新目录解压 zip 或 tar.gz。确认 version 输出后再替换旧程序。
 
-从 1.0.3 起，npm 需要 Node.js 20+ 和可选依赖。离线试装时在空项目中同时指定主包和当前平台包，例如 Windows x64 使用 `npm install --offline --ignore-scripts --no-audit ./bovinphang-jumpserver-agent-cli-1.0.3.tgz ./bovinphang-jumpserver-agent-cli-win32-x64-1.0.3.tgz`。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
+从 1.0.3 起，npm 需要 Node.js 20+ 和可选依赖。离线试装时在空项目中同时指定主包和当前平台包，例如 Windows x64 使用 `npm install --offline --ignore-scripts --no-audit ./bovinphang-jumpserver-agent-cli-1.1.0.tgz ./bovinphang-jumpserver-agent-cli-win32-x64-1.1.0.tgz`。升级沿用原渠道，安装器仅替换二进制文件。npm 升级建议先在临时项目验证，包管理器自身的全局卸载和回滚行为不受安装器控制。降级前备份配置并检查数据格式兼容性。
 
 ## 候选验证
 
@@ -26,7 +26,7 @@ pwsh -File scripts/install.ps1 -Version v1.0.3
 
 ```sh
 goreleaser release --skip=publish
-node scripts/verify-release.js dist v1.0.3
+node scripts/verify-release.js dist v1.1.0
 node scripts/pack-release.js dist
 node scripts/smoke-release.js dist
 ```
@@ -57,3 +57,16 @@ for os in linux darwin win32; do
 done
 npm publish "./dist/bovinphang-jumpserver-agent-cli-$v.tgz" --access public --tag latest
 ```
+
+## jsa update 升级与恢复
+
+1.1.0 首次提供此命令。旧版用户请先沿用原安装方式升级到 1.1.0。仅推送 v1.1.0 标签会在候选构建和六平台验证通过后触发自动公开发布，npm 仍按上文顺序单独发布。
+
+使用 `jsa update --check --json` 查询当前版本、稳定版本、安装渠道及本地技能状态。检查使用当前程序内嵌的技能，不能预览尚未下载的新版文件。开发版本仅供检查。无法确认全局归属的 node_modules 安装请使用原包管理器手动更新。
+
+升级成功后由新版程序同步 Codex、Claude、Cursor、OpenClaw 已安装的受管技能。默认沿用原布局，`--skills-layout separate` 使用六个独立目录，`--skills-layout suite` 使用 jsa-suite 合集。不要将布局参数与 `--check` 同用。
+
+- 独立程序先校验归档和候选版本。替换后验证失败会尝试还原，恢复失败时按错误提示保留旧文件并手动还原。Windows 文件占用时先退出相关进程再重试。
+- 包管理器升级失败时运行 `jsa version` 核对实际版本，按提示通过原渠道重装之前的版本。
+- 遇到本地修改时默认跳过该客户端。确认后可用 `--force` 重新安装最新版并备份受管冲突文件。结果中的 backup 指向 ~/.jsa/integration/<客户端>/backup-*，可从中取回原 SKILL.md。非受管的同名文件需自行处理。
+- 单个客户端失败时保留新版程序，继续处理其他客户端。查看 skills 数组中的 status 和 error，修复后重试原命令，包括需要切换的布局参数。

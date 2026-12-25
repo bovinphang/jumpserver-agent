@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bovinphang/jumpserver-agent-cli/skills"
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -39,6 +38,10 @@ type change struct {
 	Action string `json:"action"`
 }
 
+func skillDigest(path string, data []byte) []byte {
+	return fmt.Appendf(nil, "%x", sha256.Sum256(append([]byte(path+"\x00"), data...)))
+}
+
 func manage(home, client, kind, op string, apply bool) ([]change, error) {
 	p := paths(home, client)
 	if p.config == "" {
@@ -66,9 +69,7 @@ func manage(home, client, kind, op string, apply bool) ([]change, error) {
 		if err != nil && !os.IsNotExist(err) {
 			return err
 		}
-		digest := func(data []byte) []byte {
-			return fmt.Appendf(nil, "%x", sha256.Sum256(append([]byte(path+"\x00"), data...)))
-		}
+		digest := func(data []byte) []byte { return skillDigest(path, data) }
 		action := "absent"
 		switch {
 		case exists && !bytes.Equal(stamp, digest(current)):
@@ -125,17 +126,13 @@ func manage(home, client, kind, op string, apply bool) ([]change, error) {
 			return nil, err
 		}
 	} else {
-		entries, err := skills.Files.ReadDir(".")
+		_, err := os.Stat(filepath.Join(home, ".jsa", "integration", client, suite+".sha256"))
+		files, err := bundled(err == nil)
 		if err != nil {
 			return nil, err
 		}
-		for _, entry := range entries {
-			name := entry.Name()
-			data, err := skills.Files.ReadFile(name + "/SKILL.md")
-			if err != nil {
-				return nil, err
-			}
-			if err = plan(filepath.Join(p.skills, name, "SKILL.md"), name, data); err != nil {
+		for _, f := range files {
+			if err = plan(filepath.Join(p.skills, f.name, "SKILL.md"), f.name, f.data); err != nil {
 				return nil, err
 			}
 		}

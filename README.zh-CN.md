@@ -94,6 +94,21 @@ jsa inspect disk production-01
 
 如提示等待验证，请按[任务处理流程](#pending)继续。
 
+### 更新 CLI 和技能
+
+从 1.1.0 起可使用更新命令。旧版用户请先通过原安装渠道升级。例如，全局 npm 用户可运行 `npm install -g @bovinphang/jumpserver-agent-cli@latest`。
+
+```sh
+jsa update --check --json
+jsa update
+jsa update --skills-layout suite
+jsa update --skills-layout separate
+```
+
+全局 npm/pnpm 安装沿用原包管理器，独立程序从 GitHub Release 获取稳定版并校验 SHA-256。只更新已安装的受管技能，默认保留每个客户端的布局。检查模式不会写文件，不能指定布局。
+
+遇到本地修改时，先检查冲突路径。确认要覆盖后运行 `jsa update --force`，这会重新安装最新版，并在覆盖前备份修改过的受管技能。部分客户端失败会返回非零退出码，修复后重新运行原命令。详见[升级与恢复](docs/release.md)。
+
 <a id="agents"></a>
 ## AI Agent 快速开始
 

@@ -1,0 +1,27 @@
+name: Verify v1.0.3 on macOS ARM64
+on:
+  push:
+    branches: [fix/verify-v1.0.3-macos-arm64]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 703c683ab4f5d4931fa8c69918107fa4ca564c79
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: test "$(uname -m)" = arm64 && test "$(node -p process.arch)" = arm64
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51559423729
+          artifact-ids: 17757640837
+          merge-multiple: true
+          path: dist
+      - run: node scripts/smoke-release.js dist
